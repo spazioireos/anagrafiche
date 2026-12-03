@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="author" content="Christian">
 <meta name="robots" content="noindex,nofollow">
-<title>Foglio anagrafiche</title>
+<title>Anagrafiche</title>
 <style>
 :root{ --blu:#1f4e82; --blu2:#2f6fae; --blu3:#5a9ce2; --ve:#eef5fc; --ink:#1e293b; --g:#475569; --gl:#64748b; --bord:#d7dde5;
   --giallo:#fffde7; --ambra:#f59e0b; --grigio:#f1f5f9; --grigiob:#cbd5e1; --verde:#15803d; --rosso:#b91c1c; }
@@ -95,6 +95,17 @@ button{ font-family:inherit; }
   .scheda{ width:100%; }
   .testa{ position:static; }
 }
+/* rev 2 (03/12/2026, Christian: «si chiami Anagrafiche e abbia intestazione verde con linguette ambrate e font verde») */
+.testa{ background:#166534; border-bottom:2px solid #14532d; }
+.testa .t1{ color:#fff; } .testa .t2{ color:#dcfce7; }
+.testa .rev{ background:#fff; color:#14532d; border-color:#bbf7d0; font-weight:700; }
+.testa .btn{ background:#fbbf24; color:#14532d; border-color:#d97706; font-weight:800; }
+.testa .btn:hover{ border-color:#fff; }
+.testa .btn-salva{ background:#fde68a; color:#14532d; opacity:.6; }
+.testa .btn-salva.acceso{ background:#fbbf24; color:#14532d; opacity:1; border-color:#fff; box-shadow:0 0 0 2px #fbbf24; }
+.filtro{ background:#fef3c7; color:#14532d; border-color:#f59e0b; font-weight:700; }
+.filtro.on{ background:#fbbf24; color:#14532d; border:2px solid #14532d; }
+.accesso h1{ color:#166534; }
 </style>
 </head>
 <body>

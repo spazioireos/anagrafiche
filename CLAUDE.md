@@ -10,8 +10,13 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   struttura) + `corpo.js` (logica) + `belfiore.txt` (codici dei comuni per il codice fiscale). **Non modificare
   `index.html` a mano**: si modifica la sorgente e si rifà. `build.sh` controlla la sintassi (`node --check`) e copia la
   pagina nel banco comune (`/anag/`).
-- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 1 · 03dic26 — Fase 1, su `main` dal
-  03/12/2026 («Nu\*»)**. Online: https://spazioireos.github.io/anagrafiche/ (Pages da `main`).
+- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 2 · 03dic26 sul ramo di lavoro, in attesa del Nu\* per `main`** (su `main` la rev 1, dal 03/12/2026: «Nu\*»).
+  🟩 **rev 2 (03/12/2026, Christian: «si chiami Anagrafiche e abbia intestazione verde con linguette ambrate e font verde»)**: a video il nome è
+  **«Anagrafiche»** (titolo della pagina, testata, accesso, avviso di accesso negato, nomi dell'Excel e del backup: «Anagrafiche - …», «Anagrafiche backup - …»);
+  testata **verde** `#166534` con titolo bianco, pulsanti della testata **ambra** `#fbbf24` con scritte **verde scuro** `#14532d` in grassetto (💾 Salva sbiadito
+  finché non c'è niente da salvare, acceso col bordo bianco), filtri dell'elenco ambra chiaro con scritte verdi (quello scelto ambra col bordo verde).
+  ⚠️ **`__app` del backup resta «Foglio anagrafiche»**, di proposito: i backup già fatti si rimettono ancora. Nessun dato o calcolo toccato.
+  **Provato**: `collaudo/fa-fase1.cjs` **40/0** (F02, F30, F34 aggiornati: targhetta e nomi dei file si leggono da `REV`). Online: https://spazioireos.github.io/anagrafiche/ (Pages da `main`).
 - **Dati**: Firebase progetto `spazio-ireos-foglio-ore` (lo stesso di Fogli ore e Dipendenti), collection **`anagrafiche`**,
   **solo l'amministratore** `spazioireos@gmail.com` legge e scrive. Regole: `regole-firestore/regole-03dic26.rules` nel
   repository di **Fogli ore** (prove `test-anagrafiche.mjs` 12/0, `test-regole.mjs` 60/60). ✅ **Pubblicate da Christian in console il 03/12/2026** (sua conferma; testo non riletto da Claude). Nel repository **nessun dato personale** (è pubblico).

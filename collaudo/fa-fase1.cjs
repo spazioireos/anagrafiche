@@ -39,7 +39,8 @@ async function scegli(pg, nome){ await pg.locator('.voce', { hasText: nome }).fi
     const t = await A.pg.innerText('body'); T('F01 un operatore (non admin) non vede l\'archivio', /Accesso non consentito/.test(t) && (await A.pg.locator('#btnSalva').count()) === 0 && (await A.pg.locator('.voce').count()) === 0, t.slice(0, 100)); await A.ctx.close(); }
   const A = await apri(br, 'fa-1'); const pg = A.pg;
   await entra(pg);
-  T('F02 archivio vuoto letto, targhetta rev 1', /rev 1 · 03dic26/.test(await pg.innerText('.rev')) && (await pg.locator('.voce').count()) === 0);
+  const REVF = (fs.readFileSync(path.join(__dirname, '..', 'corpo.js'), 'utf8').match(/var REV = "(rev \d+)"/) || [])[1];   /* si legge dal file: non invecchia */
+  T('F02 archivio vuoto letto, targhetta ' + REVF, new RegExp(REVF + ' · ').test(await pg.innerText('.rev')) && (await pg.locator('.voce').count()) === 0);
   /* 2) trasferimento da Dipendenti */
   await pg.click('#btnDaDip'); await pg.waitForSelector('#pianoOk');
   const pianoD = await pg.innerText('#modale-corpo');
@@ -106,7 +107,7 @@ async function scegli(pg, nome){ await pg.locator('.voce', { hasText: nome }).fi
   /* 8) backup e ripristino */
   const [dl] = await Promise.all([pg.waitForEvent('download'), pg.click('#btnBackup')]); const fb = path.join(PNG, 'backup.json'); await dl.saveAs(fb);
   const bk = JSON.parse(fs.readFileSync(fb, 'utf8'));
-  T('F30 backup: schema 1, 6 schede, nome file secondo la convenzione', bk.__schema === 1 && bk.__app === 'Foglio anagrafiche' && bk.anagrafiche.length === 6 && /^Foglio anagrafiche backup - \d\d[a-z]{3}\d\d - rev1 - \d\d\.\d\d\.json$/.test(dl.suggestedFilename()), dl.suggestedFilename());
+  T('F30 backup: schema 1, 6 schede, nome file secondo la convenzione', bk.__schema === 1 && bk.__app === 'Foglio anagrafiche' && bk.anagrafiche.length === 6 && new RegExp('^Anagrafiche backup - \\d\\d[a-z]{3}\\d\\d - ' + REVF.replace(' ', '') + ' - \\d\\d\\.\\d\\d\\.json$').test(dl.suggestedFilename()), dl.suggestedFilename());
   const fRotto = path.join(PNG, 'rotto.json'); fs.writeFileSync(fRotto, JSON.stringify({ __app: 'Foglio anagrafiche', __schema: 99, anagrafiche: [] }));
   const prima = JSON.stringify(await db(pg));
   const [fr] = await Promise.all([pg.waitForEvent('filechooser'), pg.click('#btnRipr')]); await fr.setFiles(fRotto); await pg.waitForTimeout(500);
@@ -119,7 +120,7 @@ async function scegli(pg, nome){ await pg.locator('.voce', { hasText: nome }).fi
   d = await db(pg); T('F33 ripristino di un backup buono: il dato torna quello del backup', perNome(d, 'VERDI LUCA')[0].email === '' && Object.keys(d).length === 6);
   /* 9) Excel */
   const [dx] = await Promise.all([pg.waitForEvent('download'), pg.click('#btnExcel')]);
-  T('F34 Excel scaricato col nome giusto', /^Foglio anagrafiche - \d\d[a-z]{3}\d\d - rev1 - \d\d\.\d\d\.xlsx$/.test(dx.suggestedFilename()), dx.suggestedFilename());
+  T('F34 Excel scaricato col nome giusto', new RegExp('^Anagrafiche - \\d\\d[a-z]{3}\\d\\d - ' + REVF.replace(' ', '') + ' - \\d\\d\\.\\d\\d\\.xlsx$').test(dx.suggestedFilename()), dx.suggestedFilename());
   /* 10) due schede del browser: la seconda che salva lo sa */
   const B = await apri(br, 'fa-1b'); await B.pg.evaluate(() => {});
   /* stessa finta Firebase solo nella stessa pagina: simulo l'altro salvataggio scrivendo direttamente ver+1 */

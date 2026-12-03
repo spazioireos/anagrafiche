@@ -8,7 +8,7 @@
    ⚠️ Nel file NON c'è nessun dato personale: tutto arriva da Firebase dopo l'accesso.
    ⚠️ Mai salvataggio automatico: si scrive solo col 💾.
    ============================================================================================ */
-var REV = "rev 1";
+var REV = "rev 2";
 var REV_DATA = "03dic26";
 var SCHEMA = 1;
 var COLL = "anagrafiche";
@@ -298,13 +298,13 @@ function backup(){
   if (Object.keys(S.sporche).length && !window.confirm("Ci sono modifiche non ancora salvate col 💾: il backup contiene l'archivio COM'È NEL DATABASE, senza quelle modifiche. Continuo?")) return;
   var dati = Object.keys(S.orig).sort().map(function(k){ return pulisciPerSalvare(S.orig[k]); });
   var o = { __app: "Foglio anagrafiche", __schema: SCHEMA, __rev: REV, __creato: new Date().toISOString(), anagrafiche: dati };
-  scarica(nomeFile("Foglio anagrafiche backup", "json"), JSON.stringify(o, null, 1));
+  scarica(nomeFile("Anagrafiche backup", "json"), JSON.stringify(o, null, 1));
   toast("📥 Backup scaricato: " + dati.length + " schede.", "#15803d");
 }
 function controllaBackup(o){
   var mot = [];
-  if (!o || typeof o !== "object" || Array.isArray(o)) return ["non è un backup del Foglio anagrafiche"];
-  if (o.__app !== "Foglio anagrafiche") mot.push("non è un backup del Foglio anagrafiche (è di «" + (o.__app || o.formato || "?") + "»)");
+  if (!o || typeof o !== "object" || Array.isArray(o)) return ["non è un backup di Anagrafiche"];
+  if (o.__app !== "Foglio anagrafiche") mot.push("non è un backup di Anagrafiche (è di «" + (o.__app || o.formato || "?") + "»)");
   if (typeof o.__schema !== "number") mot.push("manca il numero di versione dei dati");
   else if (o.__schema > SCHEMA) mot.push("è di una versione più nuova dell'app (" + o.__schema + "): non so leggerlo");
   if (!Array.isArray(o.anagrafiche)) mot.push("non contiene l'elenco delle schede");
@@ -344,9 +344,9 @@ function excel(){
   testa.forEach(function(_, i){ var c = XLSX.utils.encode_cell({ r: 2, c: i }); if (ws[c]) ws[c].s = st; });
   if (ws.A1) ws.A1.s = { font: { bold: true, sz: 14, color: { rgb: "1F4E82" } } };
   ws["!cols"] = testa.map(function(h){ return { wch: Math.max(12, Math.min(34, h.length + 4)) }; });
-  var wb = XLSX.utils.book_new(); wb.Props = { Title: "Foglio anagrafiche", Author: "Christian", Company: "Spazio Ireos" };
+  var wb = XLSX.utils.book_new(); wb.Props = { Title: "Anagrafiche", Author: "Christian", Company: "Spazio Ireos" };
   XLSX.utils.book_append_sheet(wb, ws, "Anagrafiche");
-  XLSX.writeFile(wb, nomeFile("Foglio anagrafiche", "xlsx"));
+  XLSX.writeFile(wb, nomeFile("Anagrafiche", "xlsx"));
 }
 
 /* ===== Trasferimento dalle due app (Fase 1) ===== */
@@ -551,14 +551,14 @@ function render(){
   if (!fbOk){ app.innerHTML = '<div class="accesso"><div class="avv avv-rosso">Firebase non si è caricato: controlla la linea e ricarica la pagina.</div></div>'; return; }
   if (!S.utente){ app.innerHTML = htmlAccesso(); legaAccesso(); return; }
   if (S.utente.email !== ADMIN_MAIL){
-    app.innerHTML = '<div class="accesso"><h1>Foglio anagrafiche</h1><div class="avv avv-rosso">Accesso non consentito: il Foglio anagrafiche è solo per l\'amministrazione.</div>' +
+    app.innerHTML = '<div class="accesso"><h1>Anagrafiche</h1><div class="avv avv-rosso">Accesso non consentito: Anagrafiche è solo per l\'amministrazione.</div>' +
       '<p class="mod-txt">Questo browser è entrato con un altro account (' + esc(S.utente.email) + '), per esempio in Fogli ore in un\'altra scheda. Quella scheda resta aperta e funziona.</p>' +
       '<button class="btn" id="btnAltro">Entra come amministratore</button></div>';
     document.getElementById("btnAltro").onclick = function(){ S.utente = null; render(); };
     return;
   }
   var c = contatori();
-  var h = '<header class="testa"><div class="tit"><span class="logo">🗂</span><div><div class="t1">Foglio anagrafiche</div><div class="t2">Spazio Ireos · archivio unico di dipendenti e collaboratori</div></div><span class="rev">' + esc(REV) + ' · ' + esc(REV_DATA) + '</span></div>' +
+  var h = '<header class="testa"><div class="tit"><span class="logo">🗂</span><div><div class="t1">Anagrafiche</div><div class="t2">Spazio Ireos · archivio unico di dipendenti e collaboratori</div></div><span class="rev">' + esc(REV) + ' · ' + esc(REV_DATA) + '</span></div>' +
     '<div class="azioni"><button class="btn btn-salva" id="btnSalva" disabled>💾 Salva</button><button class="btn" id="btnNuova">➕ Nuova persona</button>' +
     '<button class="btn" id="btnDaDip">⬅ Trasferisci da Dipendenti</button><button class="btn" id="btnDaCol">⬅ Trasferisci da Collaboratori (backup)</button>' +
     '<button class="btn" id="btnExcel">📊 Excel</button><button class="btn" id="btnBackup">📥 Backup</button><button class="btn" id="btnRipr">📂 Ripristina backup</button><button class="btn" id="btnEsci">Esci</button></div></header>';
@@ -573,7 +573,7 @@ function render(){
   app.innerHTML = h; legaApp(); aggiornaBarra();
 }
 function htmlAccesso(){
-  return '<div class="accesso"><h1>🗂 Foglio anagrafiche</h1><p class="mod-txt">Archivio unico delle anagrafiche di dipendenti e collaboratori. Accesso riservato all\'amministrazione.</p>' +
+  return '<div class="accesso"><h1>🗂 Anagrafiche</h1><p class="mod-txt">Archivio unico delle anagrafiche di dipendenti e collaboratori. Accesso riservato all\'amministrazione.</p>' +
     '<label class="fld"><span>Email</span><input id="lgMail" type="email" autocomplete="username"></label><label class="fld"><span>Password</span><input id="lgPwd" type="password" autocomplete="current-password"></label>' +
     '<button class="btn btn-salva acceso" id="lgOk">Entra</button><div id="lgErr" class="lg-err"></div><span class="rev">' + esc(REV) + ' · ' + esc(REV_DATA) + '</span></div>';
 }
