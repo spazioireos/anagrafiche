@@ -13,8 +13,9 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
 - **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 2 · 03dic26 sul ramo di lavoro, in attesa del Nu\* per `main`** (su `main` la rev 1, dal 03/12/2026: «Nu\*»).
   🟩 **rev 2 (03/12/2026, Christian: «si chiami Anagrafiche e abbia intestazione verde con linguette ambrate e font verde»)**: a video il nome è
   **«Anagrafiche»** (titolo della pagina, testata, accesso, avviso di accesso negato, nomi dell'Excel e del backup: «Anagrafiche - …», «Anagrafiche backup - …»);
-  testata **verde** `#166534` con titolo bianco, pulsanti della testata **ambra** `#fbbf24` con scritte **verde scuro** `#14532d` in grassetto (💾 Salva sbiadito
-  finché non c'è niente da salvare, acceso col bordo bianco), filtri dell'elenco ambra chiaro con scritte verdi (quello scelto ambra col bordo verde).
+  poi «Verde in alto più tenue, e le linguette siano di un ambrato più tenue, con font verdone»: testata **verde tenue** `#b7dfc0` con titolo verdone
+  `#14532d`, pulsanti della testata **ambra tenue** `#fde68a` con scritte **verdone** `#14532d` in grassetto (💾 Salva sbiadito finché non c'è niente da salvare,
+  acceso col bordo verdone), filtri dell'elenco ambra chiarissimo `#fef6dc` con scritte verdoni (quello scelto ambra tenue col bordo verdone).
   ⚠️ **`__app` del backup resta «Foglio anagrafiche»**, di proposito: i backup già fatti si rimettono ancora. Nessun dato o calcolo toccato.
   **Provato**: `collaudo/fa-fase1.cjs` **40/0** (F02, F30, F34 aggiornati: targhetta e nomi dei file si leggono da `REV`). Online: https://spazioireos.github.io/anagrafiche/ (Pages da `main`).
 - **Dati**: Firebase progetto `spazio-ireos-foglio-ore` (lo stesso di Fogli ore e Dipendenti), collection **`anagrafiche`**,
