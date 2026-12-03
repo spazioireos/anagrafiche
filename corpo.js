@@ -1,0 +1,625 @@
+/* ============================================================================================
+   FOGLIO ANAGRAFICHE — archivio unico delle anagrafiche di dipendenti e collaboratori.
+   Christian, 03/12/2026: «un unico archivio anagrafico centrale … fonte primaria e unica dei dati
+   anagrafici» → «1b, 2a, 3 Nu* per la Fase 1».
+   Dati: Firebase progetto spazio-ireos-foglio-ore, collection «anagrafiche», un documento per
+   persona, doc-id = identificativo interno che non cambia mai. Legge e scrive SOLO l'amministrazione
+   (regole: regole-firestore/regole-03dic26.rules nel repository di Fogli ore).
+   ⚠️ Nel file NON c'è nessun dato personale: tutto arriva da Firebase dopo l'accesso.
+   ⚠️ Mai salvataggio automatico: si scrive solo col 💾.
+   ============================================================================================ */
+var REV = "rev 1";
+var REV_DATA = "03dic26";
+var SCHEMA = 1;
+var COLL = "anagrafiche";
+var ADMIN_MAIL = "spazioireos@gmail.com";
+var LS_BEL = "spazioireos_anag_belfiore";   /* codici catastali aggiunti a mano (fuori dai dati) */
+
+/* i 13 campi anagrafici: stessi nomi interni nelle app Dipendenti e Collaboratori */
+var CAMPI = [
+  ["cognome", "Cognome", "nome"], ["nome", "Nome", "nome"], ["sesso", "Sesso", "sesso"],
+  ["dataNascita", "Data di nascita (gg/mm/aaaa)", "data"], ["luogoNascita", "Luogo di nascita", "maiu"],
+  ["cf", "Codice fiscale", "cf"], ["email", "Email", "email"],
+  ["indRes", "Indirizzo residenza", "testo"], ["capRes", "CAP residenza", "cap"], ["luogoRes", "Comune residenza", "maiu"],
+  ["indDom", "Indirizzo domicilio", "testo"], ["capDom", "CAP domicilio", "cap"], ["luogoDom", "Comune domicilio", "maiu"]
+];
+var GRUPPI = [["Dati anagrafici", ["cognome", "nome", "sesso", "dataNascita", "luogoNascita", "cf", "email"]],
+              ["Residenza", ["indRes", "capRes", "luogoRes"]], ["Domicilio", ["indDom", "capDom", "luogoDom"]]];
+function etichetta(k){ for (var i = 0; i < CAMPI.length; i++) if (CAMPI[i][0] === k) return CAMPI[i][1]; return k; }
+function tipoDi(k){ for (var i = 0; i < CAMPI.length; i++) if (CAMPI[i][0] === k) return CAMPI[i][2]; return "testo"; }
+
+/* ===== stato ===== */
+var S = {
+  utente: null, schede: {}, orig: {}, sporche: {}, sel: null, cerca: "", filtro: "tutti",
+  caricato: false, errore: "", salvando: false
+};
+
+/* ===== utilità ===== */
+function esc(s){ return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
+function senzaAccenti(s){ var t = String(s == null ? "" : s); try { t = t.normalize("NFD").replace(/[̀-ͯ]/g, ""); } catch (e){} return t; }
+/* chiave del nome: maiuscole, niente accenti, l'apostrofo in fine di parola non conta (come Dipendenti ver149) */
+function chiaveNome(cognome, nome){
+  return senzaAccenti(String(cognome || "") + " " + String(nome || "")).toUpperCase().replace(/'(\s|$)/g, "$1").replace(/[^A-Z' ]/g, " ").replace(/\s+/g, " ").trim();
+}
+function normCF(s){ return String(s == null ? "" : s).toUpperCase().replace(/\s/g, ""); }
+function nomeIntero(a){ return (String(a.cognome || "") + " " + String(a.nome || "")).trim(); }
+function pad2(n){ return (n < 10 ? "0" : "") + n; }
+function oraRoma(){
+  var d = new Date(), o = {};
+  try { new Intl.DateTimeFormat("it-IT", { timeZone: "Europe/Rome", day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false })
+    .formatToParts(d).forEach(function(p){ o[p.type] = p.value; }); }
+  catch (e){ o = { day: pad2(d.getDate()), month: pad2(d.getMonth() + 1), year: String(d.getFullYear()).slice(2), hour: pad2(d.getHours()), minute: pad2(d.getMinutes()) }; }
+  return o;
+}
+var MESI_FILE = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
+function nomeFile(desc, ext){ var o = oraRoma(); return desc + " - " + o.day + MESI_FILE[parseInt(o.month, 10) - 1] + o.year + " - " + REV.replace(" ", "") + " - " + o.hour + "." + o.minute + "." + ext; }
+function quando(ms){ if (!ms) return ""; var d = new Date(ms); return pad2(d.getDate()) + "/" + pad2(d.getMonth() + 1) + "/" + d.getFullYear() + " alle " + pad2(d.getHours()) + "." + pad2(d.getMinutes()); }
+function dataParti(s){
+  var m = String(s == null ? "" : s).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!m) return null;
+  return { g: parseInt(m[1], 10), m: parseInt(m[2], 10), a: parseInt(m[3], 10) };
+}
+function dataValida(s){
+  var p = dataParti(s); if (!p) return false;
+  if (p.m < 1 || p.m > 12 || p.g < 1) return false;
+  var ult = new Date(p.a, p.m, 0).getDate();
+  return p.g <= ult && p.a >= 1900 && p.a <= 2100;
+}
+function nuovoId(){ return "A" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase(); }
+function toast(msg, colore){
+  var t = document.getElementById("toast"); t.textContent = msg; t.style.background = colore || "#1f4e82";
+  t.classList.add("on"); clearTimeout(toast._t); toast._t = setTimeout(function(){ t.classList.remove("on"); }, 4200);
+}
+function scheda(id){ return S.schede[id]; }
+function elenco(){ return Object.keys(S.schede).map(function(k){ return S.schede[k]; }); }
+
+/* ===== codice fiscale (stesse funzioni dell'app Collaboratori) ===== */
+/*@@BELFIORE@@*/
+function cfPulisci(s){
+  s = String(s === null || s === undefined ? "" : s).toUpperCase();
+  var map = { "À": "A", "Á": "A", "È": "E", "É": "E", "Ì": "I", "Í": "I", "Ò": "O", "Ó": "O", "Ù": "U", "Ú": "U" };
+  var out = ""; for (var i = 0; i < s.length; i++){ var c = s.charAt(i); if (map[c]) c = map[c]; if (c >= "A" && c <= "Z") out += c; }
+  return out;
+}
+function cfCons(s){ return s.replace(/[AEIOU]/g, ""); }
+function cfVoc(s){ return s.replace(/[^AEIOU]/g, ""); }
+function cfCognome(s){ var c = cfPulisci(s); return (cfCons(c) + cfVoc(c) + "XXX").substr(0, 3); }
+function cfNome(s){ var c = cfPulisci(s); var k = cfCons(c); if (k.length >= 4) return k.charAt(0) + k.charAt(2) + k.charAt(3); return (k + cfVoc(c) + "XXX").substr(0, 3); }
+var CF_MESI = ["A", "B", "C", "D", "E", "H", "L", "M", "P", "R", "S", "T"];
+function cfData(dob, sesso){
+  var p = dataParti(dob); if (!p || !dataValida(dob)) return null;
+  var gg = p.g; if (String(sesso).toUpperCase() === "F") gg += 40;
+  return String(p.a).substr(2) + CF_MESI[p.m - 1] + (gg < 10 ? "0" + gg : "" + gg);
+}
+var CF_PARI = { "0": 0, "1": 1, "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7, "8": 8, "9": 9, "A": 0, "B": 1, "C": 2, "D": 3, "E": 4, "F": 5, "G": 6, "H": 7, "I": 8, "J": 9, "K": 10, "L": 11, "M": 12, "N": 13, "O": 14, "P": 15, "Q": 16, "R": 17, "S": 18, "T": 19, "U": 20, "V": 21, "W": 22, "X": 23, "Y": 24, "Z": 25 };
+var CF_DISP = { "0": 1, "1": 0, "2": 5, "3": 7, "4": 9, "5": 13, "6": 15, "7": 17, "8": 19, "9": 21, "A": 1, "B": 0, "C": 5, "D": 7, "E": 9, "F": 13, "G": 15, "H": 17, "I": 19, "J": 21, "K": 2, "L": 4, "M": 18, "N": 20, "O": 11, "P": 3, "Q": 6, "R": 8, "S": 12, "T": 14, "U": 16, "V": 10, "W": 22, "X": 25, "Y": 24, "Z": 23 };
+function cfControllo(p15){ if (!p15 || p15.length !== 15) return ""; var t = 0; for (var i = 0; i < 15; i++){ var ch = p15.charAt(i); t += ((i + 1) % 2 === 1) ? CF_DISP[ch] : CF_PARI[ch]; } return "ABCDEFGHIJKLMNOPQRSTUVWXYZ".charAt(t % 26); }
+function cfValido(cf){ cf = normCF(cf); if (!/^[A-Z0-9]{16}$/.test(cf)) return false; return cfControllo(cf.substr(0, 15)) === cf.charAt(15); }
+function cfNormComune(s){ var c = String(s == null ? "" : s).toUpperCase(); c = c.split("/")[0]; c = c.replace(/[^A-Z' ]/g, " ").replace(/\s+/g, " "); return c.replace(/^\s+|\s+$/g, ""); }
+function belExtra(){ try { var s = localStorage.getItem(LS_BEL); return s ? JSON.parse(s) : {}; } catch (e){ return {}; } }
+function belSalva(k, v){ try { var o = belExtra(); o[k] = v; localStorage.setItem(LS_BEL, JSON.stringify(o)); return true; } catch (e){ return false; } }
+function belTrova(luogo){ var k = cfNormComune(luogo); if (!k) return null; if (BELFIORE[k]) return BELFIORE[k]; var ex = belExtra(); return ex[k] || null; }
+function cfCalcola(cognome, nome, dob, sesso, bel){
+  var a = cfCognome(cognome), b = cfNome(nome), d = cfData(dob, sesso);
+  if (!a || !b || !d || !bel) return null;
+  var p = a + b + d + String(bel).toUpperCase(); if (p.length !== 15) return null;
+  return p + cfControllo(p);
+}
+
+/* ===== codice operatore: 3 lettere del cognome + una cifra (come Dipendenti ver157), mai ricalcolato ===== */
+function codiceBase(cognome){ return senzaAccenti(cognome).toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3); }
+function codiceNuovo(cognome, escludiId){
+  var b = codiceBase(cognome); if (!b) return "";
+  var usati = {}; elenco().forEach(function(a){ if (a.id !== escludiId && a.codice) usati[a.codice] = 1; });
+  var n = 1; while (usati[b + n] && n < 999) n++;
+  return b + n;
+}
+
+/* ===== controlli sulla scheda ===== */
+function doppioniCF(a){
+  var cf = normCF(a.cf); if (!cf) return [];
+  return elenco().filter(function(x){ return x.id !== a.id && normCF(x.cf) === cf; });
+}
+function omonimi(a){
+  var k = chiaveNome(a.cognome, a.nome); if (!k) return [];
+  return elenco().filter(function(x){ return x.id !== a.id && chiaveNome(x.cognome, x.nome) === k; });
+}
+function problemi(a){
+  var p = [];
+  if (!String(a.cognome || "").trim()) p.push("manca il cognome");
+  if (!String(a.nome || "").trim()) p.push("manca il nome");
+  if (a.dataNascita && !dataValida(a.dataNascita)) p.push("la data di nascita «" + a.dataNascita + "» non esiste o non è nel formato gg/mm/aaaa");
+  var dop = doppioniCF(a);
+  if (dop.length) p.push("il codice fiscale " + normCF(a.cf) + " è già di " + dop.map(nomeIntero).join(", "));
+  return p;
+}
+function avvisi(a){
+  var w = [];
+  if (a.cf && !cfValido(a.cf)) w.push("il codice fiscale non torna (lettera di controllo o lunghezza)");
+  if (!a.dip && !a.col) w.push("non è segnata né come dipendente né come collaboratore: nessuna delle due app la vedrà");
+  var om = omonimi(a);
+  if (om.length) w.push("c'è già un'altra persona con lo stesso nome (" + om.map(function(x){ return x.codice || x.id; }).join(", ") + "): controlla che non sia la stessa");
+  if (a.capRes && !/^\d{5}$/.test(String(a.capRes).trim())) w.push("il CAP di residenza non è di 5 cifre");
+  if (a.capDom && !/^\d{5}$/.test(String(a.capDom).trim())) w.push("il CAP di domicilio non è di 5 cifre");
+  if (a.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(a.email).trim())) w.push("l'email non sembra scritta bene");
+  return w;
+}
+
+/* ===== Firebase ===== */
+/*@@FIREBASE@@*/
+var fbOk = typeof firebase !== "undefined" && firebaseConfig.projectId && firebaseConfig.apiKey;
+var auth = null, db = null;
+if (fbOk){ firebase.initializeApp(firebaseConfig); auth = firebase.auth(); db = firebase.firestore(); }
+
+function erroreTesto(e){
+  var c = (e && e.code) || "", m = String((e && e.message) || "");
+  if (/permission/i.test(c) || /permission/i.test(m)) return "il database ha negato il permesso (le regole nuove sono pubblicate in console?)";
+  if (/unavailable|deadline|offline/i.test(c + " " + m)) return "non c'è collegamento: riprova quando torna la linea";
+  return "errore: " + (m || c || "sconosciuto");
+}
+function pulisciPerSalvare(a){
+  var o = { id: a.id, codice: a.codice || "", dip: !!a.dip, col: !!a.col, archiviata: !!a.archiviata, ver: a.ver || 0, legami: a.legami || {}, diff: a.diff || [] };
+  CAMPI.forEach(function(c){ o[c[0]] = String(a[c[0]] == null ? "" : a[c[0]]); });
+  o.creata = a.creata || Date.now(); o.modificata = a.modificata || Date.now();
+  return JSON.parse(JSON.stringify(o));
+}
+function carica(){
+  S.errore = ""; render();
+  return db.collection(COLL).get().then(function(qs){
+    var sch = {};
+    qs.forEach(function(d){ var x = d.data() || {}; x.id = d.id; sch[d.id] = x; });
+    S.schede = sch; S.orig = JSON.parse(JSON.stringify(sch)); S.sporche = {}; S.caricato = true;
+    if (S.sel && !S.schede[S.sel]) S.sel = null;
+    render();
+  }).catch(function(e){ S.errore = "Non sono riuscito a leggere l'archivio: " + erroreTesto(e) + "."; S.caricato = false; render(); });
+}
+
+/* 💾 Salva: scrive SOLO le schede cambiate. Prima di scrivere rilegge ognuna: se nel frattempo un altro
+   computer o un'altra scheda del browser l'ha salvata (ver diverso), lo dice e chiede. */
+function salva(){
+  if (S.salvando) return;
+  var ids = Object.keys(S.sporche); if (!ids.length){ toast("Niente da salvare."); return; }
+  var bloccanti = [];
+  ids.forEach(function(id){ var a = S.schede[id]; var p = problemi(a); if (p.length) bloccanti.push((nomeIntero(a) || "(senza nome)") + ": " + p.join("; ")); });
+  if (bloccanti.length){ window.alert("⚠️ Non salvo: prima sistema queste schede.\n\n• " + bloccanti.join("\n• ")); return; }
+  S.salvando = true; render();
+  Promise.all(ids.map(function(id){ return db.collection(COLL).doc(id).get().then(function(d){ return { id: id, ver: d.exists ? ((d.data() || {}).ver || 0) : null }; }); }))
+  .then(function(letti){
+    var cambiate = letti.filter(function(l){
+      var mio = S.orig[l.id] ? (S.orig[l.id].ver || 0) : null;
+      return l.ver !== mio;
+    });
+    if (cambiate.length && !window.confirm("⚠️ Queste schede sono state salvate da un'altra parte (un altro computer o un'altra scheda del browser) dopo che le hai aperte:\n\n• "
+        + cambiate.map(function(l){ return nomeIntero(S.schede[l.id]) || l.id; }).join("\n• ")
+        + "\n\nSe salvi adesso, le tue versioni sostituiscono quelle. Per tenerle: annulla, fai un 📥 Backup, poi ricarica la pagina.\n\nSalvo lo stesso?")){
+      throw { annullato: true };
+    }
+    var b = db.batch(), ora = Date.now();
+    ids.forEach(function(id){
+      var a = S.schede[id];
+      a.ver = (letti.filter(function(l){ return l.id === id; })[0].ver || 0) + 1;
+      a.modificata = ora; if (!a.creata) a.creata = ora;
+      if (!a.codice && a.cognome) a.codice = codiceNuovo(a.cognome, a.id);
+      b.set(db.collection(COLL).doc(id), pulisciPerSalvare(a));
+    });
+    return attesaMax(b.commit(), 10000).then(function(){
+      ids.forEach(function(id){ S.orig[id] = JSON.parse(JSON.stringify(S.schede[id])); });
+      S.sporche = {}; S.salvando = false; render();
+      toast("✓ Salvate nell'archivio " + ids.length + (ids.length === 1 ? " scheda." : " schede."), "#15803d");
+    });
+  }).catch(function(e){
+    S.salvando = false;
+    if (e && e.annullato){ render(); return; }
+    ids.forEach(function(id){ if (S.orig[id]) S.schede[id].ver = S.orig[id].ver; });
+    render();
+    window.alert("⚠️ NIENTE SALVATO: " + (e && e.scaduto ? "il database non ha risposto entro 10 secondi (linea caduta?)" : erroreTesto(e)) + ".\n\nLe modifiche sono ancora qui a video: non chiudere la pagina e riprova col 💾.");
+  });
+}
+function attesaMax(p, ms){ return new Promise(function(ok, ko){ var t = setTimeout(function(){ ko({ scaduto: true }); }, ms); p.then(function(v){ clearTimeout(t); ok(v); }, function(e){ clearTimeout(t); ko(e); }); }); }
+function segnaSporca(id){ S.sporche[id] = 1; aggiornaBarra(); }
+window.addEventListener("beforeunload", function(e){ if (Object.keys(S.sporche).length){ e.preventDefault(); e.returnValue = ""; } });
+
+/* ===== azioni sulla scheda ===== */
+function nuova(){
+  var id = nuovoId();
+  S.schede[id] = { id: id, codice: "", dip: false, col: false, archiviata: false, ver: 0, legami: {}, diff: [] };
+  CAMPI.forEach(function(c){ S.schede[id][c[0]] = ""; });
+  if (S.filtro === "dip") S.schede[id].dip = true;
+  if (S.filtro === "col") S.schede[id].col = true;
+  S.sel = id; segnaSporca(id); render();
+  var el = document.querySelector('[data-campo="cognome"]'); if (el) el.focus();
+}
+function normValore(k, v){
+  var t = tipoDi(k), s = String(v == null ? "" : v);
+  if (t === "nome" || t === "maiu") return s.toUpperCase().replace(/\s+/g, " ").replace(/^\s+/, "");
+  if (t === "cf") return normCF(s);
+  if (t === "sesso") return s.toUpperCase().replace(/[^MF]/g, "").slice(0, 1);
+  if (t === "cap") return s.replace(/\D/g, "").slice(0, 5);
+  if (t === "email") return s.trim();
+  return s;
+}
+function cambiaCampo(k, v){
+  var a = scheda(S.sel); if (!a) return;
+  var n = normValore(k, v);
+  if (a[k] === n) return;
+  a[k] = n; segnaSporca(a.id);
+  aggiornaAvvisi(); aggiornaRigaElenco(a.id);
+}
+function cambiaCategoria(k, on){ var a = scheda(S.sel); if (!a) return; a[k] = !!on; segnaSporca(a.id); render(); }
+function archivia(){
+  var a = scheda(S.sel); if (!a) return;
+  if (!a.archiviata){
+    if (!window.confirm("Archiviare «" + (nomeIntero(a) || a.id) + "»?\n\nNon si cancella niente: la scheda resta nell'archivio (filtro «Archiviate») e si può riattivare. Le due app la leggeranno come archiviata e i loro dati storici restano.\n\nPoi premi 💾 Salva.")) return;
+    a.archiviata = true;
+  } else {
+    if (!window.confirm("Riattivare «" + (nomeIntero(a) || a.id) + "»? Poi premi 💾 Salva.")) return;
+    a.archiviata = false;
+  }
+  segnaSporca(a.id); render();
+}
+function annullaModifiche(){
+  var a = scheda(S.sel); if (!a || !S.sporche[a.id]) return;
+  if (!window.confirm("Rimettere la scheda di «" + (nomeIntero(a) || "(senza nome)") + "» com'era all'ultimo salvataggio?")) return;
+  if (S.orig[a.id]) S.schede[a.id] = JSON.parse(JSON.stringify(S.orig[a.id]));
+  else { delete S.schede[a.id]; S.sel = null; }
+  delete S.sporche[a.id]; render();
+}
+function calcolaCF(){
+  var a = scheda(S.sel); if (!a) return;
+  var manca = [];
+  if (!a.cognome) manca.push("Cognome"); if (!a.nome) manca.push("Nome"); if (!a.dataNascita) manca.push("Data di nascita");
+  if (!a.sesso) manca.push("Sesso"); if (!a.luogoNascita) manca.push("Luogo di nascita");
+  if (manca.length){ window.alert("Per calcolare il codice fiscale mancano:\n\n" + manca.join("\n")); return; }
+  var bel = belTrova(a.luogoNascita);
+  if (!bel){
+    var k = cfNormComune(a.luogoNascita);
+    var r = window.prompt("Non conosco il codice catastale (Belfiore) di:\n\n" + k + "\n\nScrivilo qui (4 caratteri, es. F205 per Milano). Lo ricorderò per le prossime volte.", "");
+    if (!r) return;
+    r = String(r).toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (!/^[A-Z][0-9]{3}$/.test(r)){ window.alert("Il codice catastale deve essere una lettera seguita da tre cifre (es. F205)."); return; }
+    belSalva(k, r); bel = r;
+  }
+  var cf = cfCalcola(a.cognome, a.nome, a.dataNascita, a.sesso, bel);
+  if (!cf){ window.alert("Non riesco a calcolare il codice fiscale: controlla che la data di nascita sia nel formato gg/mm/aaaa."); return; }
+  if (a.cf && a.cf !== cf && !window.confirm("In scheda c'è già un codice fiscale diverso:\n\nattuale:    " + a.cf + "\ncalcolato:  " + cf + "\n\nLo sostituisco?\n\n(In caso di omocodia il codice vero può differire: verifica sulla tessera sanitaria.)")) return;
+  a.cf = cf; segnaSporca(a.id); render(); toast("Codice fiscale calcolato.", "#15803d");
+}
+/* differenze trovate nel trasferimento: usa il valore dell'altra app oppure ignora */
+function diffUsa(i){ var a = scheda(S.sel); if (!a || !a.diff || !a.diff[i]) return; var d = a.diff[i]; a[d.campo] = normValore(d.campo, d.valore); a.diff.splice(i, 1); segnaSporca(a.id); render(); }
+function diffIgnora(i){ var a = scheda(S.sel); if (!a || !a.diff || !a.diff[i]) return; a.diff.splice(i, 1); segnaSporca(a.id); render(); }
+
+/* ===== Backup e ripristino ===== */
+function scarica(nome, testo, tipo){
+  var blob = new Blob([testo], { type: tipo || "application/json" }); var u = URL.createObjectURL(blob);
+  var a = document.createElement("a"); a.href = u; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 2000);
+}
+function backup(){
+  if (!S.caricato){ window.alert("L'archivio non è ancora stato letto: niente da salvare nel backup."); return; }
+  if (Object.keys(S.sporche).length && !window.confirm("Ci sono modifiche non ancora salvate col 💾: il backup contiene l'archivio COM'È NEL DATABASE, senza quelle modifiche. Continuo?")) return;
+  var dati = Object.keys(S.orig).sort().map(function(k){ return pulisciPerSalvare(S.orig[k]); });
+  var o = { __app: "Foglio anagrafiche", __schema: SCHEMA, __rev: REV, __creato: new Date().toISOString(), anagrafiche: dati };
+  scarica(nomeFile("Foglio anagrafiche backup", "json"), JSON.stringify(o, null, 1));
+  toast("📥 Backup scaricato: " + dati.length + " schede.", "#15803d");
+}
+function controllaBackup(o){
+  var mot = [];
+  if (!o || typeof o !== "object" || Array.isArray(o)) return ["non è un backup del Foglio anagrafiche"];
+  if (o.__app !== "Foglio anagrafiche") mot.push("non è un backup del Foglio anagrafiche (è di «" + (o.__app || o.formato || "?") + "»)");
+  if (typeof o.__schema !== "number") mot.push("manca il numero di versione dei dati");
+  else if (o.__schema > SCHEMA) mot.push("è di una versione più nuova dell'app (" + o.__schema + "): non so leggerlo");
+  if (!Array.isArray(o.anagrafiche)) mot.push("non contiene l'elenco delle schede");
+  else o.anagrafiche.forEach(function(a, i){
+    if (mot.length > 6) return;
+    if (!a || typeof a !== "object") { mot.push("la scheda n. " + (i + 1) + " non è valida"); return; }
+    if (typeof a.id !== "string" || !a.id || a.id.indexOf("/") >= 0) mot.push("la scheda n. " + (i + 1) + " non ha un identificativo valido");
+    CAMPI.forEach(function(c){ if (a[c[0]] != null && typeof a[c[0]] !== "string") mot.push("la scheda n. " + (i + 1) + " ha «" + c[1] + "» non di testo"); });
+  });
+  return mot;
+}
+function ripristina(file){
+  var r = new FileReader();
+  r.onload = function(){
+    var o; try { o = JSON.parse(r.result); } catch (e){ window.alert("⚠️ Il file non è un backup leggibile (non è JSON). NON ho toccato niente."); return; }
+    var mot = controllaBackup(o);
+    if (mot.length){ window.alert("⚠️ Backup rifiutato:\n\n• " + mot.join("\n• ") + "\n\nNON ho toccato niente: l'archivio è rimasto com'era."); return; }
+    var n = o.anagrafiche.length;
+    if (!window.confirm("Ripristino del backup del " + (o.__creato ? quando(Date.parse(o.__creato)) : "?") + ": " + n + " schede.\n\nLe schede del file RISCRIVONO quelle con lo stesso identificativo; quelle che nel file non ci sono restano dove sono (il ripristino non cancella niente).\n\nContinuo?")) return;
+    if (!window.confirm("Ultimo controllo: hai fatto un 📥 Backup di ADESSO? È l'unico modo per tornare indietro.\n\nRipristino?")) return;
+    var b = db.batch(); o.anagrafiche.forEach(function(a){ b.set(db.collection(COLL).doc(a.id), pulisciPerSalvare(a)); });
+    attesaMax(b.commit(), 15000).then(function(){ window.alert("✓ Ripristinate " + n + " schede. Rileggo l'archivio."); carica(); })
+      .catch(function(e){ window.alert("⚠️ Ripristino NON riuscito: " + (e && e.scaduto ? "il database non ha risposto" : erroreTesto(e)) + ". L'archivio può essere rimasto com'era: rileggilo e controlla."); carica(); });
+  };
+  r.readAsText(file);
+}
+
+/* ===== Excel ===== */
+function excel(){
+  if (typeof XLSX === "undefined"){ window.alert("La libreria Excel non si è caricata: riprova quando torna la linea."); return; }
+  var testa = ["Codice", "Identificativo", "Dipendente", "Collaboratore", "Stato"].concat(CAMPI.map(function(c){ return c[1].toUpperCase(); }));
+  var righe = elenco().sort(ordina).map(function(a){
+    return [a.codice || "", a.id, a.dip ? "SÌ" : "", a.col ? "SÌ" : "", a.archiviata ? "ARCHIVIATA" : "ATTIVA"].concat(CAMPI.map(function(c){ return a[c[0]] || ""; }));
+  });
+  var ws = XLSX.utils.aoa_to_sheet([["FOGLIO ANAGRAFICHE — Spazio Ireos"], [], testa].concat(righe));
+  var st = { font: { bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "1F4E82" } }, alignment: { horizontal: "center", wrapText: true } };
+  testa.forEach(function(_, i){ var c = XLSX.utils.encode_cell({ r: 2, c: i }); if (ws[c]) ws[c].s = st; });
+  if (ws.A1) ws.A1.s = { font: { bold: true, sz: 14, color: { rgb: "1F4E82" } } };
+  ws["!cols"] = testa.map(function(h){ return { wch: Math.max(12, Math.min(34, h.length + 4)) }; });
+  var wb = XLSX.utils.book_new(); wb.Props = { Title: "Foglio anagrafiche", Author: "Christian", Company: "Spazio Ireos" };
+  XLSX.utils.book_append_sheet(wb, ws, "Anagrafiche");
+  XLSX.writeFile(wb, nomeFile("Foglio anagrafiche", "xlsx"));
+}
+
+/* ===== Trasferimento dalle due app (Fase 1) ===== */
+/* Ogni persona trovata nell'app di origine si abbina a una scheda dell'archivio, in quest'ordine:
+   1) legame già registrato (stessa persona già trasferita); 2) stesso codice fiscale; 3) stesso nome (con conferma).
+   Se trova la scheda: segna la categoria, riempie i campi VUOTI e mette le differenze fra «da controllare».
+   Se non la trova: scheda nuova. Niente si scrive finché non premi 💾. */
+function datiDa(ana, nomeApp){
+  var o = {}; CAMPI.forEach(function(c){ o[c[0]] = normValore(c[0], ana && ana[c[0]] != null ? ana[c[0]] : ""); });
+  if (!o.cognome && !o.nome && nomeApp){ var p = String(nomeApp).trim().toUpperCase().split(/\s+/); o.cognome = p.shift() || ""; o.nome = p.join(" "); }
+  return o;
+}
+function piano(persone, cat){   /* persone: [{chiave, nome, dati, codice}] cat: "dip"|"col" */
+  var righe = [];
+  persone.forEach(function(p){
+    var leg = elenco().filter(function(a){ return a.legami && a.legami[cat] === p.chiave; })[0];
+    var perCF = !leg && p.dati.cf ? elenco().filter(function(a){ return normCF(a.cf) === p.dati.cf; }) : [];
+    var perNome = (!leg && !perCF.length) ? elenco().filter(function(a){ return chiaveNome(a.cognome, a.nome) === chiaveNome(p.dati.cognome, p.dati.nome) && (!a.cf || !p.dati.cf); }) : [];
+    var r = { p: p, azione: "nuova", con: null, perche: "" };
+    if (leg){ r.azione = "unisci"; r.con = leg; r.perche = "già trasferita"; }
+    else if (perCF.length === 1){ r.azione = "unisci"; r.con = perCF[0]; r.perche = "stesso codice fiscale"; }
+    else if (perCF.length > 1){ r.azione = "salta"; r.perche = "il codice fiscale è già su " + perCF.length + " schede: sistemale prima"; }
+    else if (perNome.length === 1){ r.azione = "unisci"; r.con = perNome[0]; r.perche = "stesso nome (senza codice fiscale per confrontare)"; }
+    else if (perNome.length > 1){ r.azione = "salta"; r.perche = "ci sono " + perNome.length + " schede con lo stesso nome: sistemale prima"; }
+    if (!p.dati.cognome && !p.dati.nome){ r.azione = "salta"; r.perche = "senza nome"; }
+    if (r.con){ r.diff = CAMPI.map(function(c){ return c[0]; }).filter(function(k){ return p.dati[k] && r.con[k] && String(p.dati[k]) !== String(r.con[k]); }); }
+    righe.push(r);
+  });
+  /* due persone dell'origine sulla stessa scheda: la seconda si salta */
+  var usate = {};
+  righe.forEach(function(r){ if (r.con){ if (usate[r.con.id]){ r.azione = "salta"; r.perche = "un'altra persona di questa app è già abbinata a " + nomeIntero(r.con); r.con = null; } else usate[r.con.id] = 1; } });
+  return righe;
+}
+function applicaPiano(righe, cat, fonte){
+  var n = { nuove: 0, unite: 0, saltate: 0 };
+  righe.forEach(function(r){
+    if (r.azione === "salta"){ n.saltate++; return; }
+    var a;
+    if (r.azione === "nuova"){
+      var id = nuovoId(); a = { id: id, codice: "", dip: false, col: false, archiviata: false, ver: 0, legami: {}, diff: [] };
+      CAMPI.forEach(function(c){ a[c[0]] = r.p.dati[c[0]] || ""; });
+      if (r.p.codice && !elenco().some(function(x){ return x.codice === r.p.codice; })) a.codice = r.p.codice;
+      S.schede[id] = a; n.nuove++;
+    } else {
+      a = S.schede[r.con.id]; n.unite++;
+      CAMPI.forEach(function(c){
+        var k = c[0], v = r.p.dati[k];
+        if (!v) return;
+        if (!a[k]) a[k] = v;
+        else if (String(a[k]) !== String(v)){
+          a.diff = a.diff || [];
+          if (!a.diff.some(function(d){ return d.campo === k && d.valore === v; })) a.diff.push({ campo: k, valore: v, fonte: fonte });
+        }
+      });
+      if (!a.codice && r.p.codice && !elenco().some(function(x){ return x.codice === r.p.codice; })) a.codice = r.p.codice;
+    }
+    a[cat] = true; a.legami = a.legami || {}; a.legami[cat] = r.p.chiave;
+    segnaSporca(a.id);
+  });
+  return n;
+}
+function mostraPiano(righe, cat, fonte, titolo){
+  var conta = { nuova: 0, unisci: 0, salta: 0 }; righe.forEach(function(r){ conta[r.azione]++; });
+  var h = '<div class="mod-tit">' + esc(titolo) + '</div>';
+  h += '<p class="mod-txt">Ho trovato <b>' + righe.length + '</b> persone: <b>' + conta.nuova + '</b> diventano schede nuove, <b>' + conta.unisci + '</b> si uniscono a una scheda che c\'è già, <b>' + conta.salta + '</b> si saltano. ' +
+       'Dove una scheda ha già un dato diverso, quel dato <b>non</b> viene sostituito: finisce fra «da controllare» nella scheda. Niente si scrive finché non premi 💾 Salva.</p>';
+  h += '<div class="mod-scroll"><table class="tab-piano"><thead><tr><th>Persona (' + esc(fonte) + ')</th><th>Codice fiscale</th><th>Che cosa succede</th></tr></thead><tbody>';
+  righe.forEach(function(r){
+    var az = r.azione === "nuova" ? '<span class="ok">scheda nuova</span>' : r.azione === "unisci" ? '<span class="uni">si unisce a ' + esc(nomeIntero(r.con)) + (r.con.codice ? ' (' + esc(r.con.codice) + ')' : '') + '</span> · ' + esc(r.perche) + (r.diff && r.diff.length ? ' · <span class="att">da controllare: ' + esc(r.diff.map(etichetta).join(", ")) + '</span>' : '') : '<span class="no">si salta</span> · ' + esc(r.perche);
+    h += '<tr><td>' + esc(nomeIntero(r.p.dati) || r.p.nome) + '</td><td>' + esc(r.p.dati.cf || "—") + '</td><td>' + az + '</td></tr>';
+  });
+  h += '</tbody></table></div><div class="mod-azioni"><button class="btn btn-verde" id="pianoOk">✔ Trasferisci nell\'archivio</button><button class="btn" id="pianoNo">Annulla</button></div>';
+  apriModale(h);
+  document.getElementById("pianoNo").onclick = chiudiModale;
+  document.getElementById("pianoOk").onclick = function(){
+    var n = applicaPiano(righe, cat, fonte); chiudiModale(); render();
+    toast("Trasferite: " + n.nuove + " nuove, " + n.unite + " unite, " + n.saltate + " saltate. Ora premi 💾 Salva.", "#b45309");
+  };
+}
+/* Dipendenti: legge il documento dell'app Dipendenti (stesso progetto Firebase), in sola lettura */
+function daDipendenti(){
+  db.collection("report-ore-mensile").doc(S.utente.uid).get().then(function(d){
+    if (!d.exists){ window.alert("Non trovo i dati di Dipendenti per questo account: niente da trasferire."); return; }
+    var dips = (d.data() || {}).dipendenti || [];
+    if (!dips.length){ window.alert("In Dipendenti non c'è nessun dipendente."); return; }
+    var persone = dips.map(function(dp){ return { chiave: String(dp.id), nome: dp.nome || "", dati: datiDa(dp.ana || {}, dp.nome), codice: String(dp.sigla || "").trim().toUpperCase() }; });
+    mostraPiano(piano(persone, "dip"), "dip", "Dipendenti", "Trasferimento da Dipendenti");
+  }).catch(function(e){ window.alert("Non sono riuscito a leggere Dipendenti: " + erroreTesto(e) + "."); });
+}
+/* Collaboratori: i dati stanno solo nel browser di chi usa l'app, quindi si trasferiscono da un suo backup (file JSON) */
+function daCollaboratori(file){
+  var r = new FileReader();
+  r.onload = function(){
+    var o; try { o = JSON.parse(r.result); } catch (e){ window.alert("⚠️ Il file non è un backup di Collaboratori leggibile (non è JSON)."); return; }
+    var ops = Array.isArray(o) ? o : (o && Array.isArray(o.operatori) ? o.operatori : null);
+    if (!ops || !ops.length || !ops.every(function(x){ return x && typeof x === "object"; }) || !ops.some(function(x){ return typeof x.name === "string" || x.anag; })){
+      window.alert("⚠️ Questo file non è un backup di Collaboratori (manca l'elenco dei collaboratori). Non ho toccato niente."); return;
+    }
+    if (o && o.belfiore && typeof o.belfiore === "object") Object.keys(o.belfiore).forEach(function(k){ if (/^[A-Z][0-9]{3}$/.test(String(o.belfiore[k])) && !belTrova(k)) belSalva(k, String(o.belfiore[k])); });
+    var persone = ops.map(function(op){ var an = op.anag || {}; return { chiave: String(op.name || op.sheet || ""), nome: String(op.name || ""), dati: datiDa(an, op.name), codice: "" }; })
+      .filter(function(p){ return p.chiave; });
+    mostraPiano(piano(persone, "col"), "col", "Collaboratori", "Trasferimento da Collaboratori (backup del " + (o && o.creato ? quando(Date.parse(o.creato)) : "?") + ")");
+  };
+  r.readAsText(file);
+}
+
+/* ===== modale ===== */
+function apriModale(h){ var m = document.getElementById("modale"); document.getElementById("modale-corpo").innerHTML = h; m.classList.add("on"); }
+function chiudiModale(){ document.getElementById("modale").classList.remove("on"); }
+
+/* ===== disegno ===== */
+function ordina(a, b){ return nomeIntero(a).localeCompare(nomeIntero(b)) || String(a.id).localeCompare(String(b.id)); }
+function visibili(){
+  var q = senzaAccenti(S.cerca).toUpperCase().trim();
+  return elenco().filter(function(a){
+    if (S.filtro === "arch"){ if (!a.archiviata) return false; }
+    else {
+      if (a.archiviata) return false;
+      if (S.filtro === "dip" && !a.dip) return false;
+      if (S.filtro === "col" && !a.col) return false;
+      if (S.filtro === "entr" && !(a.dip && a.col)) return false;
+      if (S.filtro === "nessuna" && (a.dip || a.col)) return false;
+    }
+    if (!q) return true;
+    return senzaAccenti(nomeIntero(a) + " " + (a.cf || "") + " " + (a.codice || "")).toUpperCase().indexOf(q) >= 0;
+  }).sort(ordina);
+}
+function contatori(){
+  var c = { tutti: 0, dip: 0, col: 0, entr: 0, nessuna: 0, arch: 0 };
+  elenco().forEach(function(a){ if (a.archiviata){ c.arch++; return; } c.tutti++; if (a.dip) c.dip++; if (a.col) c.col++; if (a.dip && a.col) c.entr++; if (!a.dip && !a.col) c.nessuna++; });
+  return c;
+}
+function rigaElenco(a){
+  var b = (a.dip ? '<span class="cat cat-d" title="Dipendente">D</span>' : '') + (a.col ? '<span class="cat cat-c" title="Collaboratore">C</span>' : '');
+  var mod = S.sporche[a.id] ? '<span class="pall" title="Modifiche non salvate">●</span>' : '';
+  var att = (a.diff && a.diff.length) ? '<span class="att-mini" title="Dati da controllare">⚠</span>' : '';
+  return '<button class="voce' + (S.sel === a.id ? ' sel' : '') + (a.archiviata ? ' arch' : '') + '" data-id="' + esc(a.id) + '"><span class="v-nome">' + (esc(nomeIntero(a)) || '<i>(senza nome)</i>') + '</span>' +
+    '<span class="v-sotto">' + esc(a.codice || "—") + b + att + mod + '</span></button>';
+}
+function aggiornaRigaElenco(id){
+  var el = document.querySelector('.voce[data-id="' + id + '"]'); var a = scheda(id);
+  if (el && a){ var t = document.createElement("div"); t.innerHTML = rigaElenco(a); el.replaceWith(t.firstChild); }
+}
+function aggiornaBarra(){
+  var n = Object.keys(S.sporche).length, b = document.getElementById("btnSalva");
+  if (b){ b.disabled = !n || S.salvando; b.textContent = S.salvando ? "Salvo…" : (n ? "💾 Salva (" + n + ")" : "💾 Salva"); b.classList.toggle("acceso", !!n); }
+}
+function aggiornaSegnoCF(){
+  var a = scheda(S.sel), in_ = document.querySelector('[data-campo="cf"]'); if (!a || !in_) return;
+  var lab = in_.closest(".fld").querySelector("span"); if (!lab) return;
+  var vecchio = lab.querySelector(".cf-ok,.cf-no"); if (vecchio) vecchio.remove();
+  if (a.cf){ var s = document.createElement("span"); s.className = cfValido(a.cf) ? "cf-ok" : "cf-no"; s.textContent = cfValido(a.cf) ? "✓" : "✗"; if (!cfValido(a.cf)) s.title = "La lettera di controllo non torna"; lab.appendChild(s); }
+}
+function aggiornaAvvisi(){
+  var a = scheda(S.sel); var box = document.getElementById("avvisi"); if (!box || !a) return;
+  box.innerHTML = htmlAvvisi(a);
+}
+function htmlAvvisi(a){
+  var p = problemi(a), w = avvisi(a), h = "";
+  if (p.length) h += '<div class="avv avv-rosso"><b>Non si può salvare finché:</b> ' + p.map(esc).join(" · ") + '</div>';
+  if (w.length) h += '<div class="avv avv-giallo"><b>Da controllare:</b> ' + w.map(esc).join(" · ") + '</div>';
+  return h;
+}
+function htmlScheda(a){
+  if (!a) return '<div class="vuota">Scegli una persona dall\'elenco, oppure premi <b>➕ Nuova persona</b>.</div>';
+  var h = '<div class="sch-testa"><span class="sch-nome">' + (esc(nomeIntero(a)) || '<i>(senza nome)</i>') + '</span>' + (a.archiviata ? '<span class="tag-arch">ARCHIVIATA</span>' : '') + '</div>';
+  h += '<div class="sch-ident">' +
+    '<label class="fld"><span>Codice operatore (automatico)</span><input class="ro" value="' + esc(a.codice || "") + '" placeholder="si assegna al salvataggio" disabled title="3 lettere del cognome più una cifra: si assegna da solo al primo salvataggio e poi non cambia più, anche se cambia il cognome."></label>' +
+    '<label class="fld"><span>Identificativo interno</span><input class="ro" value="' + esc(a.id) + '" disabled title="Non cambia mai: è il legame con le app Dipendenti e Collaboratori."></label>' +
+    '<div class="fld fld-cats"><span>Categoria</span><div class="cats"><label class="chk"><input type="checkbox" data-cat="dip"' + (a.dip ? " checked" : "") + '> Dipendente</label><label class="chk"><input type="checkbox" data-cat="col"' + (a.col ? " checked" : "") + '> Collaboratore</label></div></div>' +
+    '<div class="fld"><span>Ultimo salvataggio</span><div class="ro-txt">' + (a.modificata ? esc(quando(a.modificata)) : "mai salvata") + '</div></div></div>';
+  h += '<div id="avvisi">' + htmlAvvisi(a) + '</div>';
+  if (a.diff && a.diff.length){
+    h += '<div class="diff-box"><b>⚠ Da controllare: l\'altra app aveva un dato diverso</b>';
+    a.diff.forEach(function(d, i){
+      h += '<div class="diff-riga"><span><b>' + esc(etichetta(d.campo)) + '</b>: qui «' + esc(a[d.campo] || "") + '» · in ' + esc(d.fonte) + ' «' + esc(d.valore) + '»</span>' +
+        '<button class="btn btn-mini" data-diffusa="' + i + '">Usa quello di ' + esc(d.fonte) + '</button><button class="btn btn-mini" data-diffign="' + i + '">Tieni questo</button></div>';
+    });
+    h += '</div>';
+  }
+  GRUPPI.forEach(function(g){
+    h += '<div class="grp"><div class="grp-tit">' + esc(g[0]) + '</div><div class="grp-campi">';
+    g[1].forEach(function(k){
+      var t = tipoDi(k), v = a[k] || "";
+      if (t === "sesso"){
+        h += '<label class="fld"><span>' + esc(etichetta(k)) + '</span><select data-campo="' + k + '"><option value=""' + (!v ? " selected" : "") + '>—</option><option value="M"' + (v === "M" ? " selected" : "") + '>M</option><option value="F"' + (v === "F" ? " selected" : "") + '>F</option></select></label>';
+      } else {
+        var extra = t === "cf" ? '<button class="btn btn-mini" id="btnCF" title="Calcola dal cognome, nome, data e luogo di nascita e sesso">🧮 Calcola</button>' : "";
+        var stato = (t === "cf" && v) ? (cfValido(v) ? '<span class="cf-ok">✓</span>' : '<span class="cf-no" title="La lettera di controllo non torna">✗</span>') : "";
+        h += '<label class="fld' + (t === "cf" ? " fld-cf" : "") + '"><span>' + esc(etichetta(k)) + stato + '</span><span class="in-riga"><input data-campo="' + k + '" value="' + esc(v) + '"' +
+          (t === "data" ? ' placeholder="gg/mm/aaaa" inputmode="numeric"' : t === "cap" ? ' inputmode="numeric" maxlength="5"' : t === "email" ? ' type="email" autocomplete="off"' : ' autocomplete="off"') + '>' + extra + '</span></label>';
+      }
+    });
+    h += '</div></div>';
+  });
+  h += '<div class="sch-azioni"><button class="btn" id="btnArch">' + (a.archiviata ? "↩ Riattiva" : "🗄 Archivia") + '</button>' +
+       (S.sporche[a.id] ? '<button class="btn" id="btnAnnulla">↶ Annulla le modifiche di questa scheda</button>' : '') + '</div>';
+  return h;
+}
+function render(){
+  var app = document.getElementById("app");
+  if (!fbOk){ app.innerHTML = '<div class="accesso"><div class="avv avv-rosso">Firebase non si è caricato: controlla la linea e ricarica la pagina.</div></div>'; return; }
+  if (!S.utente){ app.innerHTML = htmlAccesso(); legaAccesso(); return; }
+  if (S.utente.email !== ADMIN_MAIL){
+    app.innerHTML = '<div class="accesso"><h1>Foglio anagrafiche</h1><div class="avv avv-rosso">Accesso non consentito: il Foglio anagrafiche è solo per l\'amministrazione.</div>' +
+      '<p class="mod-txt">Questo browser è entrato con un altro account (' + esc(S.utente.email) + '), per esempio in Fogli ore in un\'altra scheda. Quella scheda resta aperta e funziona.</p>' +
+      '<button class="btn" id="btnAltro">Entra come amministratore</button></div>';
+    document.getElementById("btnAltro").onclick = function(){ S.utente = null; render(); };
+    return;
+  }
+  var c = contatori();
+  var h = '<header class="testa"><div class="tit"><span class="logo">🗂</span><div><div class="t1">Foglio anagrafiche</div><div class="t2">Spazio Ireos · archivio unico di dipendenti e collaboratori</div></div><span class="rev">' + esc(REV) + ' · ' + esc(REV_DATA) + '</span></div>' +
+    '<div class="azioni"><button class="btn btn-salva" id="btnSalva" disabled>💾 Salva</button><button class="btn" id="btnNuova">➕ Nuova persona</button>' +
+    '<button class="btn" id="btnDaDip">⬅ Trasferisci da Dipendenti</button><button class="btn" id="btnDaCol">⬅ Trasferisci da Collaboratori (backup)</button>' +
+    '<button class="btn" id="btnExcel">📊 Excel</button><button class="btn" id="btnBackup">📥 Backup</button><button class="btn" id="btnRipr">📂 Ripristina backup</button><button class="btn" id="btnEsci">Esci</button></div></header>';
+  if (S.errore) h += '<div class="avv avv-rosso fascia">' + esc(S.errore) + ' <button class="btn btn-mini" id="btnRileggi">↻ Rileggi</button></div>';
+  if (!S.caricato && !S.errore) h += '<div class="fascia carica">Leggo l\'archivio…</div>';
+  h += '<div class="corpo"><aside class="lista"><input class="cerca" id="cerca" placeholder="🔎 Cerca: cognome, nome, codice fiscale o codice" value="' + esc(S.cerca) + '">' +
+    '<div class="filtri">' + [["tutti", "Tutti", c.tutti], ["dip", "Dipendenti", c.dip], ["col", "Collaboratori", c.col], ["entr", "Tutte e due", c.entr], ["nessuna", "Senza categoria", c.nessuna], ["arch", "Archiviate", c.arch]]
+      .map(function(f){ return '<button class="filtro' + (S.filtro === f[0] ? ' on' : '') + '" data-filtro="' + f[0] + '">' + f[1] + ' <b>' + f[2] + '</b></button>'; }).join("") + '</div>' +
+    '<div class="voci" id="voci">' + visibili().map(rigaElenco).join("") + (S.caricato && !visibili().length ? '<div class="vuota">Nessuna persona.</div>' : '') + '</div></aside>' +
+    '<main class="scheda" id="scheda">' + htmlScheda(scheda(S.sel)) + '</main></div>';
+  h += '<div class="legenda">Le caselle gialle con il bordo ambra si scrivono <b>solo qui</b>: le app Dipendenti e Collaboratori leggono questi dati (e li mostrano in grigio, senza poterli cambiare). Le modifiche arrivano nell\'archivio solo col 💾 Salva.</div>';
+  app.innerHTML = h; legaApp(); aggiornaBarra();
+}
+function htmlAccesso(){
+  return '<div class="accesso"><h1>🗂 Foglio anagrafiche</h1><p class="mod-txt">Archivio unico delle anagrafiche di dipendenti e collaboratori. Accesso riservato all\'amministrazione.</p>' +
+    '<label class="fld"><span>Email</span><input id="lgMail" type="email" autocomplete="username"></label><label class="fld"><span>Password</span><input id="lgPwd" type="password" autocomplete="current-password"></label>' +
+    '<button class="btn btn-salva acceso" id="lgOk">Entra</button><div id="lgErr" class="lg-err"></div><span class="rev">' + esc(REV) + ' · ' + esc(REV_DATA) + '</span></div>';
+}
+function legaAccesso(){
+  var ok = function(){
+    var m = document.getElementById("lgMail").value.trim(), p = document.getElementById("lgPwd").value;
+    auth.signInWithEmailAndPassword(m, p).catch(function(e){
+      var c = (e && e.code) || ""; var t = /invalid-email/.test(c) ? "L'indirizzo email non è scritto bene." : /user-not-found|wrong-password|invalid-credential|invalid-login/.test(c) ? "Email o password sbagliate." : /network/.test(c) ? "Non c'è collegamento: riprova quando torna la linea." : "Accesso non riuscito.";
+      document.getElementById("lgErr").textContent = t;
+    });
+  };
+  document.getElementById("lgOk").onclick = ok;
+  document.getElementById("lgPwd").onkeydown = function(e){ if (e.key === "Enter") ok(); };
+}
+function legaApp(){
+  var on = function(id, f){ var el = document.getElementById(id); if (el) el.onclick = f; };
+  on("btnSalva", salva); on("btnNuova", nuova); on("btnDaDip", daDipendenti); on("btnExcel", excel); on("btnBackup", backup); on("btnRileggi", carica);
+  on("btnDaCol", function(){ scegliFile(daCollaboratori); }); on("btnRipr", function(){ scegliFile(ripristina); });
+  on("btnEsci", function(){ if (Object.keys(S.sporche).length && !window.confirm("⚠️ Ci sono modifiche NON salvate: uscendo si perdono. Esco lo stesso?")) return; S.sporche = {}; auth.signOut(); });
+  on("btnCF", calcolaCF); on("btnArch", archivia); on("btnAnnulla", annullaModifiche);
+  var cerca = document.getElementById("cerca");
+  if (cerca) cerca.oninput = function(){ S.cerca = cerca.value; document.getElementById("voci").innerHTML = visibili().map(rigaElenco).join("") || '<div class="vuota">Nessuna persona.</div>'; };
+  document.querySelectorAll(".filtro").forEach(function(b){ b.onclick = function(){ S.filtro = b.getAttribute("data-filtro"); render(); }; });
+  var voci = document.getElementById("voci");
+  if (voci) voci.onclick = function(e){ var b = e.target.closest(".voce"); if (!b) return; S.sel = b.getAttribute("data-id"); render(); };
+  var sch = document.getElementById("scheda");
+  if (sch){
+    sch.oninput = function(e){ var k = e.target.getAttribute("data-campo"); if (!k) return;
+      var t = tipoDi(k); if (t === "nome" || t === "maiu" || t === "cf"){ var pos = e.target.selectionStart; e.target.value = normValore(k, e.target.value); try { e.target.setSelectionRange(pos, pos); } catch (er){} }
+      cambiaCampo(k, e.target.value); var nm = document.querySelector(".sch-nome"); var a = scheda(S.sel); if (nm && a && (k === "cognome" || k === "nome")) nm.textContent = nomeIntero(a) || "(senza nome)"; };
+    sch.onchange = function(e){
+      var k = e.target.getAttribute("data-campo"), cat = e.target.getAttribute("data-cat");
+      if (cat){ cambiaCategoria(cat, e.target.checked); return; }
+      if (k){ cambiaCampo(k, e.target.value); aggiornaAvvisi(); if (tipoDi(k) === "cf") aggiornaSegnoCF(); }   /* niente render(): ridisegnare qui farebbe perdere il clic su 💾 appena dopo */
+    };
+    sch.onclick = function(e){ var u = e.target.getAttribute("data-diffusa"), g = e.target.getAttribute("data-diffign"); if (u != null) diffUsa(parseInt(u, 10)); if (g != null) diffIgnora(parseInt(g, 10)); };
+  }
+}
+function scegliFile(f){ var i = document.createElement("input"); i.type = "file"; i.accept = ".json,application/json"; i.onchange = function(){ if (i.files && i.files[0]) f(i.files[0]); }; i.click(); }
+document.addEventListener("keydown", function(e){ if (e.key === "Escape") chiudiModale(); });
+
+if (fbOk){
+  auth.onAuthStateChanged(function(u){
+    S.utente = u ? { uid: u.uid, email: u.email } : null;
+    S.schede = {}; S.orig = {}; S.sporche = {}; S.sel = null; S.caricato = false;
+    render();
+    if (u && u.email === ADMIN_MAIL) carica();
+  });
+} else render();

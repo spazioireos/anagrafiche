@@ -1,0 +1,44 @@
+# Istruzioni per Claude — app "Foglio anagrafiche"
+
+Archivio **unico** delle anagrafiche di dipendenti e collaboratori di Spazio Ireos (richiesta di Christian del 03/12/2026,
+«REALIZZAZIONE FOGLIO ANAGRAFICHE UNICO»; scelte «1b, 2a, 3 Nu\* per la Fase 1»). Le anagrafiche si scrivono **solo qui**;
+le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le caselle grigie e non modificabili.
+⚠️ **Non è una sincronizzazione fra fogli**: c'è una sola fonte dati con identificativi univoci (parole di Christian:
+«Deve esserci una vera fonte dati centrale, con identificativi univoci e lettura delle due webapp da quella fonte»).
+
+- **Unico file pubblicato**: `index.html`, **JavaScript vanilla**. Si rifà con `bash build.sh` da `testa.html` (stile e
+  struttura) + `corpo.js` (logica) + `belfiore.txt` (codici dei comuni per il codice fiscale). **Non modificare
+  `index.html` a mano**: si modifica la sorgente e si rifà. `build.sh` controlla la sintassi (`node --check`) e copia la
+  pagina nel banco comune (`/anag/`).
+- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 1 · 03dic26 — Fase 1, NON ancora su
+  `main`** (su `main` solo LEGGIMI e .gitignore, dal 03/12/2026).
+- **Dati**: Firebase progetto `spazio-ireos-foglio-ore` (lo stesso di Fogli ore e Dipendenti), collection **`anagrafiche`**,
+  **solo l'amministratore** `spazioireos@gmail.com` legge e scrive. Regole: `regole-firestore/regole-03dic26.rules` nel
+  repository di **Fogli ore** (prove `test-anagrafiche.mjs` 12/0, `test-regole.mjs` 60/60). ⚠️ **Le pubblica Christian in
+  console.** Nel repository **nessun dato personale** (è pubblico).
+- **Documento** (doc-id = identificativo interno `A…`, non cambia mai): `codice` (3 lettere del cognome + cifra), `dip`,
+  `col`, `archiviata`, `ver` (contatore per accorgersi delle modifiche fatte altrove), `legami` (`dip` = id della scheda in
+  Dipendenti, `col` = nome del collaboratore), `diff` (valori diversi trovati nei trasferimenti, da decidere a mano), i
+  **13 campi** (`cognome`, `nome`, `luogoNascita`, `dataNascita`, `sesso`, `cf`, `email`, `indRes`, `capRes`, `luogoRes`,
+  `indDom`, `capDom`, `luogoDom`: le stesse chiavi delle due app), `creata`, `modificata`.
+- **Regole già decise**: niente si cancella (solo «archivia»); niente salvataggio automatico (💾, con avviso alla
+  chiusura); il 💾 scrive solo le schede cambiate e, se una è stata cambiata altrove, chiede; CF doppio, data impossibile e
+  cognome/nome mancanti bloccano il salvataggio; i trasferimenti da Dipendenti e da Collaboratori **riempiono solo i campi
+  vuoti**, i valori diversi finiscono in `diff`; gli **atti** di Collaboratori restano in Collaboratori. Backup JSON con
+  `__schema` (`SCHEMA = 1`), ripristino con due conferme e senza cancellazioni, Excel con autore «Christian».
+- **Fasi**: 1 = questo archivio (fatto, in attesa di pubblicazione); 2 = Dipendenti legge da qui (`dp.anaId`, caselle grigie);
+  3 = Collaboratori legge da qui (`op.anaId`, caselle grigie; senza collegamento mostra l'ultima lettura, grigia, con data e
+  ora: scelta 2a). I dati gestionali (contratti, ore, calcoli) **restano nelle app**.
+- **Collaudo**: `collaudo/fa-fase1.cjs` (dati inventati, banco comune con finta Firebase sulla porta 8340: prima
+  `bash ../rendicontazione-usoint/collaudo/comune/prepara-comune.sh 8340`, poi `bash build.sh`). **40/0** il 03/12/2026.
+
+## Regole di lavoro (come nelle altre quattro app)
+
+1. Le modifiche le fa Claude su questo repository, sul ramo `claude/integrated-app-feasibility-8d1wg0`; su `main` solo
+   quando Christian lo chiede («main», «Nu\*»). Pages pubblica da `main`.
+2. Ogni modifica: revisione incrementata, questo file e `master.md` (repo `rendicontazione-usoint`) aggiornati nello stesso
+   commit; prove rifatte e nuove prove aggiunte; anteprima PNG e nulla osta prima di pubblicare.
+3. Vale per intero il §10 del `CLAUDE.md` delle altre app (sicurezza dei dati, diciture che non si toccano, celle
+   modificabili giallo con bordo ambra, niente sotto i 12,5px, dichiarare test eseguiti/falliti/non eseguiti) e il §11
+   (salvare spesso; dati veri solo nella cartella privata del Drive; copia dell'app nel Drive a ogni versione).
+4. Rispondere in italiano, senza narrare i passaggi.
