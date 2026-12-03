@@ -10,7 +10,7 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   struttura) + `corpo.js` (logica) + `belfiore.txt` (codici dei comuni per il codice fiscale). **Non modificare
   `index.html` a mano**: si modifica la sorgente e si rifà. `build.sh` controlla la sintassi (`node --check`) e copia la
   pagina nel banco comune (`/anag/`).
-- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 2 · 03dic26 sul ramo di lavoro, in attesa del Nu\* per `main`** (su `main` la rev 1, dal 03/12/2026: «Nu\*»).
+- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 2 · 03dic26, su `main` dal 03/12/2026 («Nu\*»)** (prima su `main` la rev 1, dal 03/12/2026).
   🟩 **rev 2 (03/12/2026, Christian: «si chiami Anagrafiche e abbia intestazione verde con linguette ambrate e font verde»)**: a video il nome è
   **«Anagrafiche»** (titolo della pagina, testata, accesso, avviso di accesso negato, nomi dell'Excel e del backup: «Anagrafiche - …», «Anagrafiche backup - …»);
   poi «Verde in alto più tenue, e le linguette siano di un ambrato più tenue, con font verdone»: testata **verde tenue** `#b7dfc0` con titolo verdone
