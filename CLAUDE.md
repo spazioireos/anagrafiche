@@ -11,11 +11,10 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   `index.html` a mano**: si modifica la sorgente e si rifà. `build.sh` controlla la sintassi (`node --check`) e copia la
   pagina nel banco comune (`/anag/`).
 - **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 1 · 03dic26 — Fase 1, su `main` dal
-  03/12/2026 («Nu\*»)**. ⚠️ Pages va attivato da Christian (Settings → Pages → `main`).
+  03/12/2026 («Nu\*»)**. Online: https://spazioireos.github.io/anagrafiche/ (Pages da `main`).
 - **Dati**: Firebase progetto `spazio-ireos-foglio-ore` (lo stesso di Fogli ore e Dipendenti), collection **`anagrafiche`**,
   **solo l'amministratore** `spazioireos@gmail.com` legge e scrive. Regole: `regole-firestore/regole-03dic26.rules` nel
-  repository di **Fogli ore** (prove `test-anagrafiche.mjs` 12/0, `test-regole.mjs` 60/60). ⚠️ **Le pubblica Christian in
-  console.** Nel repository **nessun dato personale** (è pubblico).
+  repository di **Fogli ore** (prove `test-anagrafiche.mjs` 12/0, `test-regole.mjs` 60/60). ✅ **Pubblicate da Christian in console il 03/12/2026** (sua conferma; testo non riletto da Claude). Nel repository **nessun dato personale** (è pubblico).
 - **Documento** (doc-id = identificativo interno `A…`, non cambia mai): `codice` (3 lettere del cognome + cifra), `dip`,
   `col`, `archiviata`, `ver` (contatore per accorgersi delle modifiche fatte altrove), `legami` (`dip` = id della scheda in
   Dipendenti, `col` = nome del collaboratore), `diff` (valori diversi trovati nei trasferimenti, da decidere a mano), i
