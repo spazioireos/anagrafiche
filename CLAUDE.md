@@ -10,8 +10,8 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   struttura) + `corpo.js` (logica) + `belfiore.txt` (codici dei comuni per il codice fiscale). **Non modificare
   `index.html` a mano**: si modifica la sorgente e si rifà. `build.sh` controlla la sintassi (`node --check`) e copia la
   pagina nel banco comune (`/anag/`).
-- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 1 · 03dic26 — Fase 1, NON ancora su
-  `main`** (su `main` solo LEGGIMI e .gitignore, dal 03/12/2026).
+- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 1 · 03dic26 — Fase 1, su `main` dal
+  03/12/2026 («Nu\*»)**. ⚠️ Pages va attivato da Christian (Settings → Pages → `main`).
 - **Dati**: Firebase progetto `spazio-ireos-foglio-ore` (lo stesso di Fogli ore e Dipendenti), collection **`anagrafiche`**,
   **solo l'amministratore** `spazioireos@gmail.com` legge e scrive. Regole: `regole-firestore/regole-03dic26.rules` nel
   repository di **Fogli ore** (prove `test-anagrafiche.mjs` 12/0, `test-regole.mjs` 60/60). ⚠️ **Le pubblica Christian in
@@ -26,7 +26,7 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   cognome/nome mancanti bloccano il salvataggio; i trasferimenti da Dipendenti e da Collaboratori **riempiono solo i campi
   vuoti**, i valori diversi finiscono in `diff`; gli **atti** di Collaboratori restano in Collaboratori. Backup JSON con
   `__schema` (`SCHEMA = 1`), ripristino con due conferme e senza cancellazioni, Excel con autore «Christian».
-- **Fasi**: 1 = questo archivio (fatto, in attesa di pubblicazione); 2 = Dipendenti legge da qui (`dp.anaId`, caselle grigie);
+- **Fasi**: 1 = questo archivio (fatto, su `main` dal 03/12/2026); 2 = Dipendenti legge da qui (`dp.anaId`, caselle grigie);
   3 = Collaboratori legge da qui (`op.anaId`, caselle grigie; senza collegamento mostra l'ultima lettura, grigia, con data e
   ora: scelta 2a). I dati gestionali (contratti, ore, calcoli) **restano nelle app**.
 - **Collaudo**: `collaudo/fa-fase1.cjs` (dati inventati, banco comune con finta Firebase sulla porta 8340: prima

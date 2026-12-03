@@ -5,5 +5,5 @@ dati anagrafici, letti dalle app *Dipendenti* e *Collaboratori* (Christian, 03/1
 
 - I dati **non** stanno in questo repository (è pubblico): stanno su Firebase, progetto `spazio-ireos-foglio-ore`,
   collection `anagrafiche`, leggibile e scrivibile **solo dall'amministratore**.
-- L'app (`index.html`) è sul ramo di lavoro `claude/integrated-app-feasibility-8d1wg0` e arriva qui su `main`
-  solo col nulla osta di Christian.
+- L'app è `index.html` (rev 1, su `main` dal 03/12/2026); le modifiche nascono sul ramo di lavoro
+  `claude/integrated-app-feasibility-8d1wg0` e arrivano qui solo col nulla osta di Christian.
