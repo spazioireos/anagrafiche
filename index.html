@@ -129,8 +129,8 @@ button{ font-family:inherit; }
    ⚠️ Nel file NON c'è nessun dato personale: tutto arriva da Firebase dopo l'accesso.
    ⚠️ Mai salvataggio automatico: si scrive solo col 💾.
    ============================================================================================ */
-var REV = "rev 2";
-var REV_DATA = "03dic26";
+var REV = "rev 3";
+var REV_DATA = "04dic26";
 var SCHEMA = 1;
 var COLL = "anagrafiche";
 var ADMIN_MAIL = "spazioireos@gmail.com";
@@ -564,21 +564,36 @@ function daDipendenti(){
     mostraPiano(piano(persone, "dip"), "dip", "Dipendenti", "Trasferimento da Dipendenti");
   }).catch(function(e){ window.alert("Non sono riuscito a leggere Dipendenti: " + erroreTesto(e) + "."); });
 }
-/* Collaboratori: i dati stanno solo nel browser di chi usa l'app, quindi si trasferiscono da un suo backup (file JSON) */
+/* Collaboratori: i dati stanno solo nel browser di chi usa l'app. Si trasferiscono da un suo backup (file JSON) oppure,
+   dalla rev 3 (Christian, 04/12/2026: «M2 ok»), direttamente da QUESTO browser, se è lo stesso in cui si usa Collaboratori
+   (stessa origine spazioireos.github.io: si LEGGONO le chiavi spazioireos_opoc e spazioireos_opoc_belfiore, non si scrive niente). */
+function collaboratoriDa(o, titolo){
+  var ops = Array.isArray(o) ? o : (o && Array.isArray(o.operatori) ? o.operatori : null);
+  if (!ops || !ops.length || !ops.every(function(x){ return x && typeof x === "object"; }) || !ops.some(function(x){ return typeof x.name === "string" || x.anag; })) return false;
+  if (o && o.belfiore && typeof o.belfiore === "object") Object.keys(o.belfiore).forEach(function(k){ if (/^[A-Z][0-9]{3}$/.test(String(o.belfiore[k])) && !belTrova(k)) belSalva(k, String(o.belfiore[k])); });
+  var persone = ops.map(function(op){ var an = op.anag || {}; return { chiave: String(op.name || op.sheet || ""), nome: String(op.name || ""), dati: datiDa(an, op.name), codice: "" }; })
+    .filter(function(p){ return p.chiave; });
+  mostraPiano(piano(persone, "col"), "col", "Collaboratori", titolo);
+  return true;
+}
 function daCollaboratori(file){
   var r = new FileReader();
   r.onload = function(){
     var o; try { o = JSON.parse(r.result); } catch (e){ window.alert("⚠️ Il file non è un backup di Collaboratori leggibile (non è JSON)."); return; }
-    var ops = Array.isArray(o) ? o : (o && Array.isArray(o.operatori) ? o.operatori : null);
-    if (!ops || !ops.length || !ops.every(function(x){ return x && typeof x === "object"; }) || !ops.some(function(x){ return typeof x.name === "string" || x.anag; })){
-      window.alert("⚠️ Questo file non è un backup di Collaboratori (manca l'elenco dei collaboratori). Non ho toccato niente."); return;
-    }
-    if (o && o.belfiore && typeof o.belfiore === "object") Object.keys(o.belfiore).forEach(function(k){ if (/^[A-Z][0-9]{3}$/.test(String(o.belfiore[k])) && !belTrova(k)) belSalva(k, String(o.belfiore[k])); });
-    var persone = ops.map(function(op){ var an = op.anag || {}; return { chiave: String(op.name || op.sheet || ""), nome: String(op.name || ""), dati: datiDa(an, op.name), codice: "" }; })
-      .filter(function(p){ return p.chiave; });
-    mostraPiano(piano(persone, "col"), "col", "Collaboratori", "Trasferimento da Collaboratori (backup del " + (o && o.creato ? quando(Date.parse(o.creato)) : "?") + ")");
+    if (!collaboratoriDa(o, "Trasferimento da Collaboratori (backup del " + (o && o.creato ? quando(Date.parse(o.creato)) : "?") + ")"))
+      window.alert("⚠️ Questo file non è un backup di Collaboratori (manca l'elenco dei collaboratori). Non ho toccato niente.");
   };
   r.readAsText(file);
+}
+/* rev 3: dai dati di Collaboratori salvati in questo browser. ⚠ Diciture nuove, scritte da Claude. */
+function daCollaboratoriQui(){
+  var v = null, bel = null;
+  try { v = localStorage.getItem("spazioireos_opoc"); bel = localStorage.getItem("spazioireos_opoc_belfiore"); } catch (e){}
+  if (!v){ window.alert("In questo browser non ci sono dati di Collaboratori (l'app si usa su un altro computer o in un altro browser). Usa «⬅ Trasferisci da Collaboratori (backup)» con un backup di quell'app."); return; }
+  var o; try { o = { operatori: JSON.parse(v) }; } catch (e){ window.alert("⚠️ I dati di Collaboratori in questo browser non si leggono. Usa un backup di quell'app. Non ho toccato niente."); return; }
+  try { var b = bel ? JSON.parse(bel) : null; if (b && typeof b === "object") o.belfiore = b; } catch (e){}
+  if (!collaboratoriDa(o, "Trasferimento da Collaboratori (dati di questo browser)"))
+    window.alert("⚠️ I dati di Collaboratori in questo browser non contengono l'elenco dei collaboratori. Non ho toccato niente.");
 }
 
 /* ===== modale ===== */
@@ -688,7 +703,7 @@ function render(){
   var c = contatori();
   var h = '<header class="testa"><div class="tit"><span class="logo">🗂</span><div><div class="t1">Anagrafiche</div><div class="t2">Spazio Ireos · archivio unico di dipendenti e collaboratori</div></div><span class="rev">' + esc(REV) + ' · ' + esc(REV_DATA) + '</span></div>' +
     '<div class="azioni"><button class="btn btn-salva" id="btnSalva" disabled>💾 Salva</button><button class="btn" id="btnNuova">➕ Nuova persona</button>' +
-    '<button class="btn" id="btnDaDip">⬅ Trasferisci da Dipendenti</button><button class="btn" id="btnDaCol">⬅ Trasferisci da Collaboratori (backup)</button>' +
+    '<button class="btn" id="btnDaDip">⬅ Trasferisci da Dipendenti</button><button class="btn" id="btnDaColQui">⬅ Trasferisci da Collaboratori (questo browser)</button><button class="btn" id="btnDaCol">⬅ Trasferisci da Collaboratori (backup)</button>' +
     '<button class="btn" id="btnExcel">📊 Excel</button><button class="btn" id="btnBackup">📥 Backup</button><button class="btn" id="btnRipr">📂 Ripristina backup</button><button class="btn" id="btnEsci">Esci</button></div></header>';
   if (S.errore) h += '<div class="avv avv-rosso fascia">' + esc(S.errore) + ' <button class="btn btn-mini" id="btnRileggi">↻ Rileggi</button></div>';
   if (!S.caricato && !S.errore) h += '<div class="fascia carica">Leggo l\'archivio…</div>';
@@ -719,7 +734,7 @@ function legaAccesso(){
 function legaApp(){
   var on = function(id, f){ var el = document.getElementById(id); if (el) el.onclick = f; };
   on("btnSalva", salva); on("btnNuova", nuova); on("btnDaDip", daDipendenti); on("btnExcel", excel); on("btnBackup", backup); on("btnRileggi", carica);
-  on("btnDaCol", function(){ scegliFile(daCollaboratori); }); on("btnRipr", function(){ scegliFile(ripristina); });
+  on("btnDaCol", function(){ scegliFile(daCollaboratori); }); on("btnDaColQui", daCollaboratoriQui); on("btnRipr", function(){ scegliFile(ripristina); });
   on("btnEsci", function(){ if (Object.keys(S.sporche).length && !window.confirm("⚠️ Ci sono modifiche NON salvate: uscendo si perdono. Esco lo stesso?")) return; S.sporche = {}; auth.signOut(); });
   on("btnCF", calcolaCF); on("btnArch", archivia); on("btnAnnulla", annullaModifiche);
   var cerca = document.getElementById("cerca");

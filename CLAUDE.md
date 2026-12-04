@@ -10,7 +10,14 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   struttura) + `corpo.js` (logica) + `belfiore.txt` (codici dei comuni per il codice fiscale). **Non modificare
   `index.html` a mano**: si modifica la sorgente e si rifà. `build.sh` controlla la sintassi (`node --check`) e copia la
   pagina nel banco comune (`/anag/`).
-- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 2 · 03dic26, su `main` dal 03/12/2026 («Nu\*»)** (prima su `main` la rev 1, dal 03/12/2026).
+- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 3 · 04dic26, sul ramo di lavoro, da approvare** (su `main` la rev 2).
+  ⬅ **rev 3 (04/12/2026, Christian: «M2 ok», proposta del collaudo integrato del 03/12)**: pulsante nuovo **«⬅ Trasferisci da Collaboratori (questo
+  browser)»** accanto a quello del backup: legge in **sola lettura** i dati di Collaboratori salvati nello stesso browser (stessa origine
+  `spazioireos.github.io`: chiavi `spazioireos_opoc` e `spazioireos_opoc_belfiore`) e fa lo stesso piano del backup (`collaboratoriDa`, usata anche da
+  `daCollaboratori`). Senza dati in questo browser, o con dati illeggibili, lo dice e non tocca niente. Il pulsante del backup resta (serve quando
+  Collaboratori si usa su un altro computer). ⚠️ Diciture nuove, scritte da Claude: il pulsante e i tre avvisi. **Provato**: `collaudo/fa-rev3.cjs` **14/0**
+  (confronto con la rev 2 in `/anag2/`, dati di Collaboratori intatti, ripetizione senza doppioni, casi vuoto/rotto/`[1,2,3]`) e `fa-fase1.cjs` 40/0.
+  Prima: **rev 2 · 03dic26, su `main` dal 03/12/2026 («Nu\*»)** (prima su `main` la rev 1, dal 03/12/2026).
   🟩 **rev 2 (03/12/2026, Christian: «si chiami Anagrafiche e abbia intestazione verde con linguette ambrate e font verde»)**: a video il nome è
   **«Anagrafiche»** (titolo della pagina, testata, accesso, avviso di accesso negato, nomi dell'Excel e del backup: «Anagrafiche - …», «Anagrafiche backup - …»);
   poi «Verde in alto più tenue, e le linguette siano di un ambrato più tenue, con font verdone»: testata **verde tenue** `#b7dfc0` con titolo verdone
