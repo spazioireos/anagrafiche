@@ -10,7 +10,7 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   struttura) + `corpo.js` (logica) + `belfiore.txt` (codici dei comuni per il codice fiscale). **Non modificare
   `index.html` a mano**: si modifica la sorgente e si rifà. `build.sh` controlla la sintassi (`node --check`) e copia la
   pagina nel banco comune (`/anag/`).
-- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 3 · 04dic26, sul ramo di lavoro, da approvare** (su `main` la rev 2).
+- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 3 · 04dic26, su `main` dal 04/12/2026 («Nu\* main»)** (prima su `main` la rev 2).
   ⬅ **rev 3 (04/12/2026, Christian: «M2 ok», proposta del collaudo integrato del 03/12)**: pulsante nuovo **«⬅ Trasferisci da Collaboratori (questo
   browser)»** accanto a quello del backup: legge in **sola lettura** i dati di Collaboratori salvati nello stesso browser (stessa origine
   `spazioireos.github.io`: chiavi `spazioireos_opoc` e `spazioireos_opoc_belfiore`) e fa lo stesso piano del backup (`collaboratoriDa`, usata anche da
@@ -38,7 +38,7 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   cognome/nome mancanti bloccano il salvataggio; i trasferimenti da Dipendenti e da Collaboratori **riempiono solo i campi
   vuoti**, i valori diversi finiscono in `diff`; gli **atti** di Collaboratori restano in Collaboratori. Backup JSON con
   `__schema` (`SCHEMA = 1`), ripristino con due conferme e senza cancellazioni, Excel con autore «Christian».
-- **Fasi**: ✅ **2 e 3 fatte il 04/12/2026, sul ramo, da approvare** (Christian: «M1 ok»): **Dipendenti ver226** e **Collaboratori rev 29** leggono da qui
+- **Fasi**: ✅ **2 e 3 fatte il 04/12/2026, su `main` dal 04/12/2026** (Christian: «M1 ok», «Nu\* main»): **Dipendenti ver226** e **Collaboratori rev 29** leggono da qui
   in sola lettura (Dipendenti all'accesso; Collaboratori con «☁ Collega Fogli ore»), abbinano col **legame** (`legami.dip` = id del dipendente,
   `legami.col` = nome del collaboratore: lo mette il trasferimento della Fase 1), copiano i 13 campi nella loro scheda con `anaId` e li mostrano
   grigi. Un legame tolto qui li rende di nuovo scrivibili là. Prove: `ver226.cjs` 18/0 (Dipendenti), `col-rev29.cjs` 18/0 (Collaboratori).
