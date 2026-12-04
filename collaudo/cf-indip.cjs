@@ -1,4 +1,4 @@
-/* V Formule App 04/12/2026. Uso: node collaudo/cf-indip.cjs  (casi inventati);  BACKUPS=<cartella con collaboratori-*.json e dipendenti-*.json> per i dati veri (solo conteggi; DETT=1 elenca le anomalie). */
+/* V Formule App 04/12/2026. Uso: node collaudo/cf-indip.cjs  (casi inventati);  BACKUPS=<cartella con collaboratori-*.json e dipendenti-*.json> per i dati veri (COLB, DIPB, ANAB = nomi dei file; ANAB facoltativo: archivio di Anagrafiche) (solo conteggi; DETT=1 elenca le anomalie). */
 /* CF: ricalcolo INDIPENDENTE (dalla regola del DM 23/12/1976) contro cfCalcola di Anagrafiche e di Collaboratori. Solo dati inventati + dati veri letti in sola lettura. */
 const fs=require('fs');
 function estrai(src,nomi){const L=src.split('\n');let out='';const fatte={};
@@ -43,9 +43,10 @@ function verifica(tit,lista){let tot=0,ok=0,ctrlKo=0,diverso=0,incomp=0;lista.fo
   console.log(tit,': CF presenti',tot,'· coincidono col ricalcolo',ok,'· carattere di controllo sbagliato',ctrlKo,'· diversi dal ricalcolo',diverso,'· dati per ricalcolare incompleti',incomp)}
 const R=(process.env.BACKUPS||'.')+'/';if(!process.env.BACKUPS){process.exitCode=0}
 if(process.env.BACKUPS){const Cdat=JSON.parse(fs.readFileSync(R+(process.env.COLB||'collaboratori-rev26.json'),'utf8'));const ops=Array.isArray(Cdat)?Cdat:(Cdat.operatori||[]);
-verifica('Collaboratori (backup 28/11)',ops.map(o=>{const a=o.anag||{};return {cf:a.CODICE_FISCALE||a.cf||a.CF,cog:a.COGNOME||a.cognome,nom:a.NOME||a.nome,dob:a.DATA_NASCITA||a.dataNascita||a.nascita,sx:a.SESSO||a.sesso}}));
+verifica('Collaboratori (backup)',ops.map(o=>{const a=o.anag||{};return {cf:a.CODICE_FISCALE||a.cf||a.CF,cog:a.COGNOME||a.cognome,nom:a.NOME||a.nome,dob:a.DATA_NASCITA||a.dataNascita||a.nascita,sx:a.SESSO||a.sesso}}));
 const D=JSON.parse(fs.readFileSync(R+(process.env.DIPB||'dipendenti-ver210.json'),'utf8'));const st=D.state||D;
-verifica('Dipendenti (backup 28/11)',(st.dipendenti||[]).map(d=>{const a=d.ana||{};return {cf:a.cf||a.codFisc||a.codiceFiscale,cog:a.cognome,nom:a.nome,dob:a.nascitaData||a.dataNascita||a.nascita,sx:a.sesso}}));
+if(process.env.ANAB){const An=JSON.parse(fs.readFileSync(R+process.env.ANAB,'utf8'));verifica('Anagrafiche (archivio)',(An.anagrafiche||[]).map(a=>({cf:a.cf,cog:a.cognome,nom:a.nome,dob:a.dataNascita,sx:a.sesso})));}
+verifica('Dipendenti (backup)',(st.dipendenti||[]).map(d=>{const a=d.ana||{};return {cf:a.cf||a.codFisc||a.codiceFiscale,cog:a.cognome,nom:a.nome,dob:a.nascitaData||a.dataNascita||a.nascita,sx:a.sesso}}));
 if(process.env.DETT){ops.forEach(o=>{const a=o.anag||{};const cf=String(a.cf||'').toUpperCase().replace(/\s/g,'');if(!cf)return;
  if(!/^[A-Z0-9]{16}$/.test(cf)||ctrl(cf.slice(0,15))!==cf[15]){console.log('CONTROLLO',o.name,'· ultima lettera',cf[15],'attesa',/^[A-Z0-9]{15}/.test(cf)?ctrl(cf.slice(0,15)):'?');return}
  const d=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(a.dataNascita||'').trim());const sx=(+cf.slice(9,11)>40)?'F':'M';
