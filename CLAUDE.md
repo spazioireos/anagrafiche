@@ -38,7 +38,11 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   cognome/nome mancanti bloccano il salvataggio; i trasferimenti da Dipendenti e da Collaboratori **riempiono solo i campi
   vuoti**, i valori diversi finiscono in `diff`; gli **atti** di Collaboratori restano in Collaboratori. Backup JSON con
   `__schema` (`SCHEMA = 1`), ripristino con due conferme e senza cancellazioni, Excel con autore «Christian».
-- **Fasi**: 1 = questo archivio (fatto, su `main` dal 03/12/2026); 2 = Dipendenti legge da qui (`dp.anaId`, caselle grigie);
+- **Fasi**: ✅ **2 e 3 fatte il 04/12/2026, sul ramo, da approvare** (Christian: «M1 ok»): **Dipendenti ver226** e **Collaboratori rev 29** leggono da qui
+  in sola lettura (Dipendenti all'accesso; Collaboratori con «☁ Collega Fogli ore»), abbinano col **legame** (`legami.dip` = id del dipendente,
+  `legami.col` = nome del collaboratore: lo mette il trasferimento della Fase 1), copiano i 13 campi nella loro scheda con `anaId` e li mostrano
+  grigi. Un legame tolto qui li rende di nuovo scrivibili là. Prove: `ver226.cjs` 18/0 (Dipendenti), `col-rev29.cjs` 18/0 (Collaboratori).
+  Piano iniziale: 1 = questo archivio (fatto, su `main` dal 03/12/2026); 2 = Dipendenti legge da qui (`dp.anaId`, caselle grigie);
   3 = Collaboratori legge da qui (`op.anaId`, caselle grigie; senza collegamento mostra l'ultima lettura, grigia, con data e
   ora: scelta 2a). I dati gestionali (contratti, ore, calcoli) **restano nelle app**.
 - **Collaudo**: `collaudo/fa-fase1.cjs` (dati inventati, banco comune con finta Firebase sulla porta 8340: prima
