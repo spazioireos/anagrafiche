@@ -33,7 +33,7 @@ async function salva(pg){ await pg.click('#btnSalva'); await pg.waitForTimeout(8
     const d = await db(A.pg); T('R00 rev 3 (confronto): gli spazi all\'inizio e in fondo finiscono nell\'archivio', d.A1.indRes === '  VIA DUE 2  ' && d.A1.nome === 'GRETA ', JSON.stringify([d.A1.nome, d.A1.indRes])); await A.ctx.close(); }
   const A = await apri(br, 'anag', 'r4'); const pg = A.pg;
   const REVF = (fs.readFileSync(path.join(__dirname, '..', 'corpo.js'), 'utf8').match(/var REV = "(rev \d+)"/) || [])[1];
-  T('R01 targhetta ' + REVF, REVF === 'rev 4' && new RegExp(REVF + ' · ').test(await pg.innerText('.rev')));
+  T('R01 targhetta ' + REVF + ' (letta dal file, rev 4 o successiva)', +String(REVF).replace('rev ', '') >= 4 && new RegExp(REVF + ' · ').test(await pg.innerText('.rev')));
   /* tre giri: modifica con spazi → 💾 → archivio e video senza spazi */
   const giri = [['email', 'greta@esempio.it ', 'greta@esempio.it'], ['indRes', '  VIA DUE 2  ', 'VIA DUE 2'], ['luogoRes', ' MILANO', 'MILANO']];
   for (let i = 0; i < 3; i++) {

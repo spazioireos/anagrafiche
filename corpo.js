@@ -8,8 +8,8 @@
    ⚠️ Nel file NON c'è nessun dato personale: tutto arriva da Firebase dopo l'accesso.
    ⚠️ Mai salvataggio automatico: si scrive solo col 💾.
    ============================================================================================ */
-var REV = "rev 4";
-var REV_DATA = "04dic26";
+var REV = "rev 5";
+var REV_DATA = "05dic26";
 var SCHEMA = 1;
 var COLL = "anagrafiche";
 var ADMIN_MAIL = "spazioireos@gmail.com";
@@ -288,6 +288,24 @@ function calcolaCF(){
   if (a.cf && a.cf !== cf && !window.confirm("In scheda c'è già un codice fiscale diverso:\n\nattuale:    " + a.cf + "\ncalcolato:  " + cf + "\n\nLo sostituisco?\n\n(In caso di omocodia il codice vero può differire: verifica sulla tessera sanitaria.)")) return;
   a.cf = cf; segnaSporca(a.id); render(); toast("Codice fiscale calcolato.", "#15803d");
 }
+/* rev 5 (05/12/2026, Christian: «In anagrafiche serve pulsante per riempire il domicilio uguale alla residenza»):
+   copia indirizzo, CAP e comune dalla residenza al domicilio, come «⇩ Domicilio = residenza» di Collaboratori. Se il domicilio
+   e' gia' scritto ed e' diverso, chiede prima di sostituirlo. Si scrive solo col 💾. */
+function domComeRes(){
+  var a = scheda(S.sel); if (!a) return;
+  var ir = a.indRes || "", cr = a.capRes || "", lr = a.luogoRes || "";
+  if (!ir && !cr && !lr){ window.alert("La residenza è vuota: non c'è nulla da copiare nel domicilio."); return; }
+  var pieno = !!(a.indDom || a.capDom || a.luogoDom);
+  var diverso = (String(a.indDom || "") !== ir) || (String(a.capDom || "") !== cr) || (String(a.luogoDom || "") !== lr);
+  if (!diverso){ toast("Il domicilio è già uguale alla residenza", "#64748b"); return; }
+  if (pieno){
+    var msg = "DOMICILIO ATTUALE\n  " + (a.indDom || "—") + "   " + (a.capDom || "") + "   " + (a.luogoDom || "");
+    msg += "\n\nLO SOSTITUISCO CON LA RESIDENZA\n  " + (ir || "—") + "   " + cr + "   " + lr + "\n\nProcedo?";
+    if (!window.confirm(msg)) return;
+  }
+  a.indDom = ir; a.capDom = cr; a.luogoDom = lr;
+  segnaSporca(a.id); render(); toast("Domicilio = residenza. Ora premi 💾 Salva.", "#15803d");
+}
 /* differenze trovate nel trasferimento: usa il valore dell'altra app oppure ignora */
 function diffUsa(i){ var a = scheda(S.sel); if (!a || !a.diff || !a.diff[i]) return; var d = a.diff[i]; a[d.campo] = normValore(d.campo, d.valore); a.diff.splice(i, 1); segnaSporca(a.id); render(); }
 function diffIgnora(i){ var a = scheda(S.sel); if (!a || !a.diff || !a.diff[i]) return; a.diff.splice(i, 1); segnaSporca(a.id); render(); }
@@ -547,7 +565,7 @@ function htmlScheda(a){
     h += '</div>';
   }
   GRUPPI.forEach(function(g){
-    h += '<div class="grp"><div class="grp-tit">' + esc(g[0]) + '</div><div class="grp-campi">';
+    h += '<div class="grp"><div class="grp-tit">' + esc(g[0]) + (g[0] === "Domicilio" ? '<button class="btn btn-mini btn-dom" id="btnDom" title="Copia indirizzo, CAP e comune dalla residenza al domicilio">⇩ Domicilio = residenza</button>' : '') + '</div><div class="grp-campi">';
     g[1].forEach(function(k){
       var t = tipoDi(k), v = a[k] || "";
       if (t === "sesso"){
@@ -612,7 +630,7 @@ function legaApp(){
   on("btnSalva", salva); on("btnNuova", nuova); on("btnDaDip", daDipendenti); on("btnExcel", excel); on("btnBackup", backup); on("btnRileggi", carica);
   on("btnDaCol", function(){ scegliFile(daCollaboratori); }); on("btnDaColQui", daCollaboratoriQui); on("btnRipr", function(){ scegliFile(ripristina); });
   on("btnEsci", function(){ if (Object.keys(S.sporche).length && !window.confirm("⚠️ Ci sono modifiche NON salvate: uscendo si perdono. Esco lo stesso?")) return; S.sporche = {}; auth.signOut(); });
-  on("btnCF", calcolaCF); on("btnArch", archivia); on("btnAnnulla", annullaModifiche);
+  on("btnCF", calcolaCF); on("btnDom", domComeRes); on("btnArch", archivia); on("btnAnnulla", annullaModifiche);
   var cerca = document.getElementById("cerca");
   if (cerca) cerca.oninput = function(){ S.cerca = cerca.value; document.getElementById("voci").innerHTML = visibili().map(rigaElenco).join("") || '<div class="vuota">Nessuna persona.</div>'; };
   document.querySelectorAll(".filtro").forEach(function(b){ b.onclick = function(){ S.filtro = b.getAttribute("data-filtro"); render(); }; });
