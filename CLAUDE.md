@@ -10,7 +10,7 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   struttura) + `corpo.js` (logica) + `belfiore.txt` (codici dei comuni per il codice fiscale). **Non modificare
   `index.html` a mano**: si modifica la sorgente e si rifà. `build.sh` controlla la sintassi (`node --check`) e copia la
   pagina nel banco comune (`/anag/`).
-- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 5 · 05dic26, sul ramo di lavoro, in attesa del nulla osta** (su `main` la rev 4).
+- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 5 · 05dic26, su `main` dal 05/12/2026 («Nu\*»)** (prima su `main` la rev 4).
   ⇩ **rev 5 (05/12/2026, Christian: «In anagrafiche serve pulsante per riempire il domicilio uguale alla residenza»)**: nel titolo del gruppo
   «Domicilio» il pulsante **«⇩ Domicilio = residenza»** (stessa dicitura di Collaboratori; funzione `domComeRes`, classe `.btn-dom`, verdone): copia
   indirizzo, CAP e comune dalla residenza al domicilio. Domicilio vuoto → copia subito; domicilio diverso già scritto → chiede «DOMICILIO ATTUALE … LO
