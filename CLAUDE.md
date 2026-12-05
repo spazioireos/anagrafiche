@@ -10,7 +10,18 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   struttura) + `corpo.js` (logica) + `belfiore.txt` (codici dei comuni per il codice fiscale). **Non modificare
   `index.html` a mano**: si modifica la sorgente e si rifà. `build.sh` controlla la sintassi (`node --check`) e copia la
   pagina nel banco comune (`/anag/`).
-- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 5 · 05dic26, su `main` dal 05/12/2026 («Nu\*»)** (prima su `main` la rev 4).
+- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 6 · 05dic26, sul ramo di lavoro, in attesa del nulla osta** (su `main` la rev 5).
+  🔗 **rev 6 (05/12/2026, Christian: «ho inserito un nome in anagrafica come collaboratore, ma non lo ritrovo nell'app Collaboratori» → «preparA le due
+  modifiche del punto 3 per Collaboratori» e «la stessa cosa anche per Dipendenti»)**: funzione `legaDaSola`: una scheda (non archiviata) segnata
+  «Collaboratore» senza `legami.col` riceve `legami.col = "COGNOME NOME"` (la chiave che usa Collaboratori), una segnata «Dipendente» senza `legami.dip` riceve
+  `legami.dip = ` il suo identificativo interno (Dipendenti crea il dipendente con quell'id). Si fa al 💾 sulle schede cambiate e all'apertura su tutte
+  (le schede toccate si segnano da salvare e un avviso dice «N schede segnate Collaboratore o Dipendente sono state collegate alla sua app: premi 💾 Salva,
+  poi creala in Collaboratori o in Dipendenti con «+ Crea scheda».»). Il legame non si toglie da solo (nemmeno togliendo la spunta). Due schede col nome
+  uguale: la seconda non si collega a Collaboratori e un avviso lo dice. Il trasferimento da Dipendenti/Collaboratori resta com'è: trova la scheda dal
+  legame, dal CF o dal nome e, se serve, sostituisce il legame automatico con quello vero (es. un dipendente che c'era già). Le app: **Collaboratori rev 31**
+  e **Dipendenti ver233** mostrano le persone «da creare» col pulsante «+ Crea scheda». ⚠️ Diciture nuove, scritte da Claude: i due avvisi. **Provato**:
+  `rendicontazione-usoint/collaudo/interconnessioni/ic-04-b12-da-creare.cjs` **25/0** (confronto con anag5/col30/dip232).
+  Prima: **rev 5 · 05dic26, su `main` dal 05/12/2026 («Nu\*»)** (prima su `main` la rev 4).
   ⇩ **rev 5 (05/12/2026, Christian: «In anagrafiche serve pulsante per riempire il domicilio uguale alla residenza»)**: nel titolo del gruppo
   «Domicilio» il pulsante **«⇩ Domicilio = residenza»** (stessa dicitura di Collaboratori; funzione `domComeRes`, classe `.btn-dom`, verdone): copia
   indirizzo, CAP e comune dalla residenza al domicilio. Domicilio vuoto → copia subito; domicilio diverso già scritto → chiede «DOMICILIO ATTUALE … LO

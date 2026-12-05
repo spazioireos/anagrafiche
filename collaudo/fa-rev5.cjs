@@ -6,7 +6,7 @@ const PORTA = process.argv[2] || '8340'; const BASE = 'http://127.0.0.1:' + PORT
 const FO = 'spazio-ireos-foglio-ore', ADMIN = 'spazioireos@gmail.com', PWD = 'prova123';
 let P = 0, F = 0; const T = (id, ok, d) => { ok ? P++ : F++; console.log((ok ? '  OK  ' : '  NO  ') + id + (d !== undefined ? '  -> ' + String(d).slice(0, 260) : '')); return ok; };
 const C13 = ['cognome', 'nome', 'sesso', 'dataNascita', 'luogoNascita', 'cf', 'email', 'indRes', 'capRes', 'luogoRes', 'indDom', 'capDom', 'luogoDom'];
-const scheda = (id, cod, x) => { const o = { codice: cod, dip: true, col: false, archiviata: false, ver: 1, legami: {}, diff: [], creata: 1, modificata: 1 }; C13.forEach(c => o[c] = ''); return Object.assign(o, x); };
+const scheda = (id, cod, x) => { const o = { codice: cod, dip: true, col: false, archiviata: false, ver: 1, legami: { dip: 'd' + id }, diff: [], creata: 1, modificata: 1 }; C13.forEach(c => o[c] = ''); return Object.assign(o, x); };
 const DOCS = {
   'anagrafiche/A1': scheda('A1', 'ROS1', { cognome: 'ROSSI', nome: 'ANNA', indRes: 'VIA UNO 1', capRes: '20100', luogoRes: 'PROVOPOLI' }),
   'anagrafiche/A2': scheda('A2', 'VER1', { cognome: 'VERDI', nome: 'LUCA', indRes: 'VIA DUE 2', capRes: '20200', luogoRes: 'CITTADELLA', indDom: 'VIA VECCHIA 9', capDom: '20900', luogoDom: 'BORGO' }),
@@ -35,7 +35,7 @@ async function salva(pg){ await pg.click('#btnSalva'); await pg.waitForTimeout(8
     T('D00 rev 4 (confronto): nessun pulsante per il domicilio', (await V.pg.locator('#btnDom').count()) === 0); await V.ctx.close(); }
   const A = await apri(br, 'anag', 'r5'); const pg = A.pg;
   const REVF = (fs.readFileSync(path.join(__dirname, '..', 'corpo.js'), 'utf8').match(/var REV = "(rev \d+)"/) || [])[1];
-  T('D01 targhetta ' + REVF, REVF === 'rev 5' && new RegExp(REVF + ' · ').test(await pg.innerText('.rev')));
+  T('D01 targhetta ' + REVF + ' (letta dal file, rev 5 o successiva)', +String(REVF).replace('rev ', '') >= 5 && new RegExp(REVF + ' · ').test(await pg.innerText('.rev')));
   await scegli(pg, 'ROSSI');
   const b = pg.locator('#btnDom');
   T('D02 pulsante «⇩ Domicilio = residenza» nel titolo del gruppo Domicilio', (await b.count()) === 1 && /⇩ Domicilio = residenza/.test(await b.innerText()) && (await b.evaluate(e => e.closest('.grp-tit').innerText)).startsWith('Domicilio'));
