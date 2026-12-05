@@ -8,7 +8,7 @@
    ⚠️ Nel file NON c'è nessun dato personale: tutto arriva da Firebase dopo l'accesso.
    ⚠️ Mai salvataggio automatico: si scrive solo col 💾.
    ============================================================================================ */
-var REV = "rev 5";
+var REV = "rev 6";
 var REV_DATA = "05dic26";
 var SCHEMA = 1;
 var COLL = "anagrafiche";
@@ -173,16 +173,40 @@ function carica(){
     qs.forEach(function(d){ var x = d.data() || {}; x.id = d.id; sch[d.id] = x; });
     S.schede = sch; S.orig = JSON.parse(JSON.stringify(sch)); S.sporche = {}; S.caricato = true;
     if (S.sel && !S.schede[S.sel]) S.sel = null;
+    /* rev 6: le schede segnate Collaboratore/Dipendente rimaste senza legame lo ricevono adesso (si scrive col 💾) */
+    var nLeg = 0; elenco().forEach(function(a){ if (legaDaSola(a, null)){ S.sporche[a.id] = 1; nLeg++; } });
     render();
+    if (nLeg) toast(nLeg + (nLeg === 1 ? " scheda segnata Collaboratore o Dipendente è stata collegata" : " schede segnate Collaboratore o Dipendente sono state collegate") + " alla sua app: premi 💾 Salva, poi creala in Collaboratori o in Dipendenti con «+ Crea scheda».", "#b45309");
   }).catch(function(e){ S.errore = "Non sono riuscito a leggere l'archivio: " + erroreTesto(e) + "."; S.caricato = false; render(); });
 }
 
+/* rev 6 (05/12/2026, Christian: «preparA le due modifiche del punto 3 per Collaboratori» e «la stessa cosa anche per Dipendenti»):
+   una scheda segnata «Collaboratore» o «Dipendente» senza legame con l'app riceve il legame da sola, cosi' l'app puo' proporla
+   «da creare» e, creata, la ritrova: Collaboratori col nome («COGNOME NOME», la chiave che usa), Dipendenti con l'identificativo
+   interno della scheda (Dipendenti crea il dipendente con quell'id). Il legame non si toglie piu' da solo (neanche togliendo la spunta).
+   Due schede col legame-nome uguale non si possono collegare a Collaboratori: la seconda resta senza e lo si dice. */
+function legaDaSola(a, avvisi){
+  if (!a || a.archiviata) return false;
+  var cambia = false; a.legami = a.legami || {};
+  if (a.dip && !a.legami.dip){ a.legami.dip = a.id; cambia = true; }
+  if (a.col && !a.legami.col){
+    var k = nomeIntero(a);
+    if (k){
+      var gia = elenco().filter(function(x){ return x.id !== a.id && x.legami && x.legami.col === k; })[0];
+      if (gia){ if (avvisi) avvisi.push("«" + k + "»: c'è già un'altra scheda collegata a Collaboratori con questo nome; questa resta senza collegamento (distingui i nomi)."); }
+      else { a.legami.col = k; cambia = true; }
+    }
+  }
+  return cambia;
+}
 /* 💾 Salva: scrive SOLO le schede cambiate. Prima di scrivere rilegge ognuna: se nel frattempo un altro
    computer o un'altra scheda del browser l'ha salvata (ver diverso), lo dice e chiede. */
 function salva(){
   if (S.salvando) return;
   var ids = Object.keys(S.sporche); if (!ids.length){ toast("Niente da salvare."); return; }
   ids.forEach(function(id){ var a = S.schede[id]; CAMPI.forEach(function(c){ if (a[c[0]] != null) a[c[0]] = senzaSpazi(a[c[0]]); }); });   /* rev 4: anche a video */
+  var avvLeg = []; ids.forEach(function(id){ legaDaSola(S.schede[id], avvLeg); });   /* rev 6 */
+  if (avvLeg.length) window.alert("⚠️ " + avvLeg.join("\n⚠️ "));
   var bloccanti = [];
   ids.forEach(function(id){ var a = S.schede[id]; var p = problemi(a); if (p.length) bloccanti.push((nomeIntero(a) || "(senza nome)") + ": " + p.join("; ")); });
   if (bloccanti.length){ window.alert("⚠️ Non salvo: prima sistema queste schede.\n\n• " + bloccanti.join("\n• ")); return; }

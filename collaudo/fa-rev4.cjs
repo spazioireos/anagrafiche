@@ -7,7 +7,8 @@ const FO = 'spazio-ireos-foglio-ore', ADMIN = 'spazioireos@gmail.com', PWD = 'pr
 const OUT = path.join(__dirname, 'out'); try { fs.mkdirSync(OUT, { recursive: true }); } catch (e) {}
 let P = 0, F = 0; const T = (id, ok, d) => { ok ? P++ : F++; console.log((ok ? '  OK  ' : '  NO  ') + id + (d !== undefined ? '  -> ' + String(d).slice(0, 260) : '')); return ok; };
 const C13 = ['cognome', 'nome', 'sesso', 'dataNascita', 'luogoNascita', 'cf', 'email', 'indRes', 'capRes', 'luogoRes', 'indDom', 'capDom', 'luogoDom'];
-const scheda = (id, cod, x) => { const o = { codice: cod, dip: true, col: false, archiviata: false, ver: 1, legami: {}, diff: [], creata: 1, modificata: 1 }; C13.forEach(c => o[c] = ''); return Object.assign(o, x); };
+/* rev 6: una scheda «Dipendente» senza legame si collega da sola all'apertura (e si salva al 💾): qui le schede hanno il legame, come nei dati veri */
+const scheda = (id, cod, x) => { const o = { codice: cod, dip: true, col: false, archiviata: false, ver: 1, legami: { dip: 'd' + id }, diff: [], creata: 1, modificata: 1 }; C13.forEach(c => o[c] = ''); return Object.assign(o, x); };
 const DOCS = {
   'anagrafiche/A1': scheda('A1', 'PEI1', { cognome: 'PEIRANO', nome: 'GRETA ' }),
   'anagrafiche/A2': scheda('A2', 'MAR1', { cognome: 'MARCONETTI', nome: 'ANGELA', indDom: 'V. GAREGNANO N. 11 ' }),
