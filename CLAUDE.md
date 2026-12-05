@@ -10,7 +10,7 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   struttura) + `corpo.js` (logica) + `belfiore.txt` (codici dei comuni per il codice fiscale). **Non modificare
   `index.html` a mano**: si modifica la sorgente e si rifà. `build.sh` controlla la sintassi (`node --check`) e copia la
   pagina nel banco comune (`/anag/`).
-- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 6 · 05dic26, sul ramo di lavoro, in attesa del nulla osta** (su `main` la rev 5).
+- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 6 · 05dic26, su `main` dal 05/12/2026 («Nu\*»)** (prima su `main` la rev 5).
   🔗 **rev 6 (05/12/2026, Christian: «ho inserito un nome in anagrafica come collaboratore, ma non lo ritrovo nell'app Collaboratori» → «preparA le due
   modifiche del punto 3 per Collaboratori» e «la stessa cosa anche per Dipendenti»)**: funzione `legaDaSola`: una scheda (non archiviata) segnata
   «Collaboratore» senza `legami.col` riceve `legami.col = "COGNOME NOME"` (la chiave che usa Collaboratori), una segnata «Dipendente» senza `legami.dip` riceve
