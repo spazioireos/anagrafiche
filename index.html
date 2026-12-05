@@ -129,7 +129,7 @@ button{ font-family:inherit; }
    ⚠️ Nel file NON c'è nessun dato personale: tutto arriva da Firebase dopo l'accesso.
    ⚠️ Mai salvataggio automatico: si scrive solo col 💾.
    ============================================================================================ */
-var REV = "rev 3";
+var REV = "rev 4";
 var REV_DATA = "04dic26";
 var SCHEMA = 1;
 var COLL = "anagrafiche";
@@ -285,9 +285,12 @@ function erroreTesto(e){
   if (/unavailable|deadline|offline/i.test(c + " " + m)) return "non c'è collegamento: riprova quando torna la linea";
   return "errore: " + (m || c || "sconosciuto");
 }
+/* rev 4 (04/12/2026, Christian: «I3 ok»): i 13 campi si scrivono senza spazi all'inizio e in fondo («GRETA » → «GRETA»),
+   così gli abbinamenti per nome nelle altre app non falliscono per uno spazio. Vale per il 💾, il ripristino e i trasferimenti. */
+function senzaSpazi(v){ return String(v == null ? "" : v).trim(); }
 function pulisciPerSalvare(a){
   var o = { id: a.id, codice: a.codice || "", dip: !!a.dip, col: !!a.col, archiviata: !!a.archiviata, ver: a.ver || 0, legami: a.legami || {}, diff: a.diff || [] };
-  CAMPI.forEach(function(c){ o[c[0]] = String(a[c[0]] == null ? "" : a[c[0]]); });
+  CAMPI.forEach(function(c){ o[c[0]] = senzaSpazi(a[c[0]]); });
   o.creata = a.creata || Date.now(); o.modificata = a.modificata || Date.now();
   return JSON.parse(JSON.stringify(o));
 }
@@ -307,6 +310,7 @@ function carica(){
 function salva(){
   if (S.salvando) return;
   var ids = Object.keys(S.sporche); if (!ids.length){ toast("Niente da salvare."); return; }
+  ids.forEach(function(id){ var a = S.schede[id]; CAMPI.forEach(function(c){ if (a[c[0]] != null) a[c[0]] = senzaSpazi(a[c[0]]); }); });   /* rev 4: anche a video */
   var bloccanti = [];
   ids.forEach(function(id){ var a = S.schede[id]; var p = problemi(a); if (p.length) bloccanti.push((nomeIntero(a) || "(senza nome)") + ": " + p.join("; ")); });
   if (bloccanti.length){ window.alert("⚠️ Non salvo: prima sistema queste schede.\n\n• " + bloccanti.join("\n• ")); return; }

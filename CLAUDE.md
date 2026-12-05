@@ -10,7 +10,13 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   struttura) + `corpo.js` (logica) + `belfiore.txt` (codici dei comuni per il codice fiscale). **Non modificare
   `index.html` a mano**: si modifica la sorgente e si rifà. `build.sh` controlla la sintassi (`node --check`) e copia la
   pagina nel banco comune (`/anag/`).
-- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 3 · 04dic26, su `main` dal 04/12/2026 («Nu\* main»)** (prima su `main` la rev 2).
+- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 4 · 04dic26, su `main` dal 05/12/2026 («Nu\*»)** (prima su `main` la rev 3).
+  ✂️ **rev 4 (04/12/2026, proposta I3 del collaudo integrato del 04/12, Christian: «I1 e I3 ok»)**: i 13 campi si scrivono **senza spazi all'inizio e in
+  fondo** («GRETA » → «GRETA»; gli spazi dentro restano: «DEL MASTRO», «V. G. CAROZZI N. 5»): funzione `senzaSpazi`, usata in `pulisciPerSalvare` (vale per il
+  💾, il ripristino e i trasferimenti) e all'inizio di `salva()` sulle schede cambiate (così anche a video e prima dei controlli). Le schede **non** toccate
+  restano come sono finché non si salvano. Nessuna dicitura nuova. **Provato**: `collaudo/fa-rev4.cjs` **10/0** (confronto con la rev 3 in `/anag3/`, 3 giri di
+  💾, scheda nuova, ripristino di un backup con spazi), `fa-fase1` 40/0, `fa-rev3` 14/0, collegamento `ic-03-b11-anagrafiche` 18/0.
+  Prima: **rev 3 · 04dic26, su `main` dal 04/12/2026 («Nu\* main»)** (prima su `main` la rev 2).
   ⬅ **rev 3 (04/12/2026, Christian: «M2 ok», proposta del collaudo integrato del 03/12)**: pulsante nuovo **«⬅ Trasferisci da Collaboratori (questo
   browser)»** accanto a quello del backup: legge in **sola lettura** i dati di Collaboratori salvati nello stesso browser (stessa origine
   `spazioireos.github.io`: chiavi `spazioireos_opoc` e `spazioireos_opoc_belfiore`) e fa lo stesso piano del backup (`collaboratoriDa`, usata anche da
