@@ -83,4 +83,7 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
 3. Vale per intero il §10 del `CLAUDE.md` delle altre app (sicurezza dei dati, diciture che non si toccano, celle
    modificabili giallo con bordo ambra, niente sotto i 12,5px, dichiarare test eseguiti/falliti/non eseguiti) e il §11
    (salvare spesso; dati veri solo nella cartella privata del Drive; copia dell'app nel Drive a ogni versione).
+5. **Report Excel**: vale lo standard A4 del §10.9 delle altre app (Christian, 12/12/2026: «3, tutto salvo diverse disposizioni
+   mie precedenti»): A4, una pagina in larghezza, intestazioni ripetute, formati coerenti, controllo del PDF; ExcelJS col modulo
+   `xa4Report`. L'Excel di quest'app è da adeguare.
 4. Rispondere in italiano, senza narrare i passaggi.
