@@ -10,7 +10,7 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   struttura) + `corpo.js` (logica) + `belfiore.txt` (codici dei comuni per il codice fiscale). **Non modificare
   `index.html` a mano**: si modifica la sorgente e si rifà. `build.sh` controlla la sintassi (`node --check`) e copia la
   pagina nel banco comune (`/anag/`).
-- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 8 · 13dic26, sul ramo di lavoro, NON su `main`** (su `main` la rev 7; Christian: niente merge senza la sua autorizzazione dopo l'anteprima).
+- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 8 · 13dic26, approvata da Christian e portata su `main` il 13/12/2026 («nu\* main tutte insieme»), da verificare da lui con Firebase vero e i suoi modelli Word** (prima su `main` la rev 7).
   ⚠️ **rev 8 (13/12/2026, audit del sistema contrattuale, M11; Christian: autorizzati M1-M11)**: nel riquadro «📄 Contratti» un avviso giallo (`.ctr-avv`,
   `ctrAvviso`, `ctrDipFine`, `ctrT`) quando lo stato della scheda contraddice le date del contratto: scheda «Dipendente» non archiviata con il rapporto finito
   (cessazione, oppure per i determinati l'ultima scadenza con le proroghe), scheda archiviata con il contratto in corso; per Collaboratori, scheda
