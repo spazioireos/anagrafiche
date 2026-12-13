@@ -10,7 +10,7 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   struttura) + `corpo.js` (logica) + `belfiore.txt` (codici dei comuni per il codice fiscale). **Non modificare
   `index.html` a mano**: si modifica la sorgente e si rifà. `build.sh` controlla la sintassi (`node --check`) e copia la
   pagina nel banco comune (`/anag/`).
-- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 7 · 13dic26, sul ramo di lavoro, in attesa del «Nu\*» per `main`** (su `main` la rev 6).
+- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 7 · 13dic26, su `main` dal 13/12/2026 (Christian: «porta su main la rev7»)** (prima su `main` la rev 6).
   📥 **rev 7 (13/12/2026, Christian: «Se allego excel con le anagrafiche riesci a compilare la webapp Anagrafiche?» e «In Anagrafiche vediamo i contratti
   collegati alla persona?» → «Nu\* per tutto»)**: (1) pulsante **«⬅ Importa da Excel»** (`importaExcel`, `xlsLeggi`, `xlsPersone`, `xlsCampo`, `xlsData`,
   `xlsValore`): legge .xlsx/.xls/.ods/.csv con la libreria già caricata, sceglie foglio e riga dei titoli con più colonne riconosciute (prime 10 righe;
