@@ -10,7 +10,14 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   struttura) + `corpo.js` (logica) + `belfiore.txt` (codici dei comuni per il codice fiscale). **Non modificare
   `index.html` a mano**: si modifica la sorgente e si rifà. `build.sh` controlla la sintassi (`node --check`) e copia la
   pagina nel banco comune (`/anag/`).
-- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 7 · 13dic26, su `main` dal 13/12/2026 (Christian: «porta su main la rev7»)** (prima su `main` la rev 6).
+- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 8 · 13dic26, sul ramo di lavoro, NON su `main`** (su `main` la rev 7; Christian: niente merge senza la sua autorizzazione dopo l'anteprima).
+  ⚠️ **rev 8 (13/12/2026, audit del sistema contrattuale, M11; Christian: autorizzati M1-M11)**: nel riquadro «📄 Contratti» un avviso giallo (`.ctr-avv`,
+  `ctrAvviso`, `ctrDipFine`, `ctrT`) quando lo stato della scheda contraddice le date del contratto: scheda «Dipendente» non archiviata con il rapporto finito
+  (cessazione, oppure per i determinati l'ultima scadenza con le proroghe), scheda archiviata con il contratto in corso; per Collaboratori, scheda
+  «Collaboratore» non archiviata con tutti gli atti conclusi (la proroga tacita spuntata sposta la fine), scheda archiviata con un atto in corso. **Solo
+  avvisi**: lo stato non cambia da solo. ⚠️ Diciture nuove, scritte da Claude: i quattro avvisi. **Provato**: `collaudo/fa-rev8.cjs` **11/0** (confronto con la
+  rev 7 in `/anag7/`), `fa-fase1` 40/0, `fa-rev3` 14/0, `fa-rev4` 10/0, `fa-rev5` 14/0, `fa-rev7` 37/0.
+  Prima: **rev 7 · 13dic26, su `main` dal 13/12/2026 (Christian: «porta su main la rev7»)** (prima su `main` la rev 6).
   📥 **rev 7 (13/12/2026, Christian: «Se allego excel con le anagrafiche riesci a compilare la webapp Anagrafiche?» e «In Anagrafiche vediamo i contratti
   collegati alla persona?» → «Nu\* per tutto»)**: (1) pulsante **«⬅ Importa da Excel»** (`importaExcel`, `xlsLeggi`, `xlsPersone`, `xlsCampo`, `xlsData`,
   `xlsValore`): legge .xlsx/.xls/.ods/.csv con la libreria già caricata, sceglie foglio e riga dei titoli con più colonne riconosciute (prime 10 righe;

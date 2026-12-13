@@ -110,6 +110,7 @@ button{ font-family:inherit; }
 .ctr-atti th{ background:#e2e8f0; color:#1e293b; text-align:left; padding:3px 6px; white-space:nowrap; }
 .ctr-atti td{ padding:3px 6px; border-top:1px solid #e2e8f0; vertical-align:top; }
 .grp-ctr > .ctr-nota{ padding:0 10px 8px; }
+.ctr-avv{ margin-top:6px; background:#fffbeb; border:1.5px solid #f59e0b; color:#78350f; border-radius:7px; padding:5px 8px; font-size:13.5px; font-weight:700; }   /* rev 8 */
 @media (max-width:900px){
   .corpo{ flex-direction:column; }
   .lista{ width:100%; flex:none; position:static; max-height:none; }
@@ -151,7 +152,7 @@ button{ font-family:inherit; }
    ⚠️ Nel file NON c'è nessun dato personale: tutto arriva da Firebase dopo l'accesso.
    ⚠️ Mai salvataggio automatico: si scrive solo col 💾.
    ============================================================================================ */
-var REV = "rev 7";
+var REV = "rev 8";
 var REV_DATA = "13dic26";
 var SCHEMA = 1;
 var COLL = "anagrafiche";
@@ -833,6 +834,18 @@ function contrColCarica(file){
   };
   r.readAsText(file);
 }
+/* rev 8 (13/12/2026, audit del sistema contrattuale, M11, Christian: autorizzati M1-M11): avviso quando lo stato della scheda contraddice
+   le date del contratto (scheda attiva e contratto finito, oppure scheda archiviata e contratto in corso). Solo avvisi: lo stato non cambia da solo.
+   ⚠ Diciture nuove, scritte da Claude: i testi degli avvisi. */
+function ctrT(s){ var p = dataParti(s); return (p && dataValida(s)) ? p.a * 10000 + p.m * 100 + p.g : 0; }
+function ctrOggi(){ var d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+function ctrTxtT(t){ return pad2(t % 100) + "/" + pad2(Math.floor(t / 100) % 100) + "/" + Math.floor(t / 10000); }
+function ctrDipFine(dp){   /* come effEndInt di Dipendenti: cessazione, oppure per i determinati l'ultima scadenza (proroghe comprese) */
+  var c = ctrT(dp.dataCessazione); if (c) return c;
+  if (dp.tipoContratto === "determinato"){ var e = ctrT(dp.scadenza); (Array.isArray(dp.proroghe) ? dp.proroghe : []).forEach(function(x){ var v = ctrT(x); if (v > e) e = v; }); return e; }
+  return 0;
+}
+function ctrAvviso(t){ return '<div class="ctr-avv">⚠ ' + esc(t) + '</div>'; }
 function contrRiga(et, v){ return (v == null || String(v).trim() === "") ? "" : '<tr><th>' + esc(et) + '</th><td>' + esc(v) + '</td></tr>'; }
 function contrDipHtml(a){
   var C = S.contr, h = '<div class="ctr-sez"><div class="ctr-tit">👔 Da Dipendenti</div>';
@@ -857,6 +870,9 @@ function contrDipHtml(a){
       return '<li>dal ' + esc(t.data) + (p.length ? ': ' + esc(p.join(", ")) : '') + '</li>';
     }).join("") + '</ul>';
   }
+  var oggi = ctrOggi(), fineD = ctrDipFine(dp), avvD = ctrT(dp.dataAssunzione);
+  if (fineD && fineD < oggi && a.dip && !a.archiviata) h += ctrAvviso("Il rapporto in Dipendenti risulta finito il " + ctrTxtT(fineD) + ", ma qui la scheda è segnata «Dipendente» e non è archiviata. Se non lavora più come dipendente, togli la spunta o archivia la scheda.");
+  if (a.archiviata && avvD && avvD <= oggi && (!fineD || fineD >= oggi)) h += ctrAvviso("La scheda è archiviata, ma il contratto in Dipendenti risulta ancora in corso.");
   return h + '</div>';
 }
 function contrColHtml(a){
@@ -876,7 +892,18 @@ function contrColHtml(a){
     var concl = (at.dataConclusione || "") + (at.dataProrogaTacita ? " (proroga tacita fino al " + at.dataProrogaTacita + ")" : "");
     h += '<tr><td>' + (i + 1) + '</td><td>' + esc(at.tipoAtto || "") + '</td><td>' + esc(at.qualifica || "") + '</td><td>' + esc(luogo) + '</td><td>' + esc(at.dataContratto || "") + '</td><td>' + esc(at.dataAvvio || "") + '</td><td>' + esc(concl) + '</td><td>' + esc(imp) + '</td><td>' + esc(at.monteOreTot ? String(at.monteOreTot).replace(".", ",") : "non determinato") + '</td></tr>';
   });
-  return h + '</tbody></table></div></div>';
+  h += '</tbody></table></div>';
+  /* rev 8 (M11): atti in vigore oggi (la proroga tacita, se spuntata, sposta la fine) */
+  var oggi = ctrOggi(), inCorso = false, ultimaFine = 0, partiti = 0;
+  atti.forEach(function(at){
+    at = at || {}; var av = ctrT(at.dataAvvio); if (!av || av > oggi) return; partiti++;
+    var pt = (at.prorogaFlag === true || (at.prorogaFlag !== false && at.dataProrogaTacita)) ? ctrT(at.dataProrogaTacita) : 0;
+    var fi = pt || ctrT(at.dataConclusione);
+    if (!fi || fi >= oggi) inCorso = true; else if (fi > ultimaFine) ultimaFine = fi;
+  });
+  if (partiti && !inCorso && ultimaFine && a.col && !a.archiviata) h += ctrAvviso("Gli atti in Collaboratori risultano tutti conclusi (l'ultimo il " + ctrTxtT(ultimaFine) + "), ma qui la scheda è segnata «Collaboratore» e non è archiviata. Se non collabora più, togli la spunta o archivia la scheda.");
+  if (inCorso && a.archiviata) h += ctrAvviso("La scheda è archiviata, ma in Collaboratori c'è un atto ancora in corso.");
+  return h + '</div>';
 }
 function contrHtml(a){
   var C = S.contr;
