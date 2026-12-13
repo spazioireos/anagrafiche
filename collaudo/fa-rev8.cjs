@@ -46,7 +46,7 @@ async function avv(pg, nome, arch){
     T('Y00 rev 7 (prima): nessun avviso sullo stato della scheda', t === '' && /31\/08\/2026/.test(await V.pg.innerText('#contratti'))); await V.ctx.close(); }
   const A = await apri(br, 'anag', 'r8'); const pg = A.pg;
   const REVF = (fs.readFileSync(path.join(__dirname, '..', 'corpo.js'), 'utf8').match(/var REV = "(rev \d+)"/) || [])[1];
-  T('Y01 targhetta ' + REVF, REVF === 'rev 8' && /rev 8 · /.test(await pg.innerText('.rev')));
+  T('Y01 targhetta ' + REVF + ' (letta dal file, rev 8 o successiva)', +String(REVF).replace('rev ', '') >= 8 && new RegExp(REVF + ' · ').test(await pg.innerText('.rev')));
   let t = await avv(pg, 'ROSSI');
   T('Y02 dipendente con contratto scaduto il 31/08/2026 e scheda attiva → avviso', /rapporto in Dipendenti risulta finito il 31\/08\/2026/.test(t), t);
   t = await avv(pg, 'BIANCHI');
