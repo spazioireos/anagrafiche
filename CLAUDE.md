@@ -10,7 +10,22 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   struttura) + `corpo.js` (logica) + `belfiore.txt` (codici dei comuni per il codice fiscale). **Non modificare
   `index.html` a mano**: si modifica la sorgente e si rifà. `build.sh` controlla la sintassi (`node --check`) e copia la
   pagina nel banco comune (`/anag/`).
-- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 6 · 05dic26, su `main` dal 05/12/2026 («Nu\*»)** (prima su `main` la rev 5).
+- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 7 · 13dic26, sul ramo di lavoro, in attesa del «Nu\*» per `main`** (su `main` la rev 6).
+  📥 **rev 7 (13/12/2026, Christian: «Se allego excel con le anagrafiche riesci a compilare la webapp Anagrafiche?» e «In Anagrafiche vediamo i contratti
+  collegati alla persona?» → «Nu\* per tutto»)**: (1) pulsante **«⬅ Importa da Excel»** (`importaExcel`, `xlsLeggi`, `xlsPersone`, `xlsCampo`, `xlsData`,
+  `xlsValore`): legge .xlsx/.xls/.ods/.csv con la libreria già caricata, sceglie foglio e riga dei titoli con più colonne riconosciute (prime 10 righe;
+  servono «Cognome» o «Nominativo» più un'altra), riconosce i titoli dei 13 campi e le colonne Dipendente / Collaboratore / Tipo rapporto; date da numero Excel,
+  gg/mm/aa(aa) o AAAA-MM-GG (impossibili lasciate vuote e segnalate), CAP a 5 cifre, CF senza spazi, sesso da M/F/Maschio/Femmina; la stessa persona su più
+  righe si unisce. Poi lo stesso piano dei trasferimenti (`piano`, `mostraPiano` con la nota delle colonne riconosciute): abbina per CF e poi per nome,
+  riempie solo i campi vuoti, le differenze vanno in `diff` con fonte «Excel»; **nessun legame con le app** (`applicaPiano` con `cat="xls"`: aggiunge soltanto
+  le spunte Dipendente/Collaboratore, i legami li mette il 💾 della rev 6). Niente si scrive finché non si preme 💾. (2) Nella scheda il riquadro grigio
+  **«📄 Contratti (sola lettura)»** (`contrHtml`, `contrDipLeggi`, `contrColDati`, `contrColCarica`, stato `S.contr` solo in memoria): da Dipendenti (documento
+  `report-ore-mensile/{uid}`, letto una volta, «↻ Rileggi», dopo un errore non riprova da solo prima di 60 s) tipo, date, scadenza, proroghe, livello, ore,
+  part/full, qualifica, cessazione e trasformazioni; da Collaboratori gli atti (tipo, qualifica, luogo, date, proroga tacita, importo, monte ore) dai dati di
+  questo browser (`spazioireos_opoc`) o da un backup caricato col pulsante «📂 Carica backup di Collaboratori» (solo in memoria). Non scrive in nessuna app.
+  ⚠️ Diciture nuove, scritte da Claude: pulsanti, titoli, avvisi, testi del riquadro. **Provato**: `collaudo/fa-rev7.cjs` **37/0** (confronto con la rev 6 in
+  `/anag6/`), `fa-fase1` 40/0, `fa-rev3` 14/0, `fa-rev4` 10/0, `fa-rev5` 14/0, `ic-03-b11` 18/0, `ic-04-b12` 25/0.
+  Prima: **rev 6 · 05dic26, su `main` dal 05/12/2026 («Nu\*»)** (prima su `main` la rev 5).
   🔗 **rev 6 (05/12/2026, Christian: «ho inserito un nome in anagrafica come collaboratore, ma non lo ritrovo nell'app Collaboratori» → «preparA le due
   modifiche del punto 3 per Collaboratori» e «la stessa cosa anche per Dipendenti»)**: funzione `legaDaSola`: una scheda (non archiviata) segnata
   «Collaboratore» senza `legami.col` riceve `legami.col = "COGNOME NOME"` (la chiave che usa Collaboratori), una segnata «Dipendente» senza `legami.dip` riceve

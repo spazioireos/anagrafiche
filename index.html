@@ -89,6 +89,27 @@ button{ font-family:inherit; }
 .tab-piano td{ padding:4px 8px; border-top:1px solid #e2e8f0; vertical-align:top; }
 .tab-piano .ok{ color:var(--verde); font-weight:800; } .tab-piano .uni{ color:var(--blu); font-weight:800; } .tab-piano .no{ color:var(--rosso); font-weight:800; } .tab-piano .att{ color:#b45309; font-weight:700; }
 .mod-azioni{ display:flex; gap:8px; justify-content:flex-end; }
+/* rev 7: riquadro «Contratti» (sola lettura, grigio) */
+.grp-ctr{ background:var(--grigio); border-color:var(--grigiob); }
+.ctr-testa{ display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; background:#e2e8f0; color:#1e293b; font-weight:800; font-size:15px; padding:5px 10px; }
+.ctr-testa .btn-mini{ margin-left:auto; }
+.ctr-letti{ font-weight:600; font-size:12.5px; color:var(--g); }
+.ctr-corpo{ display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:8px; padding:8px; }
+.ctr-sez{ background:#fff; border:1px solid var(--grigiob); border-radius:8px; padding:6px 9px; min-width:0; }
+.ctr-tit{ font-weight:800; color:var(--blu); font-size:14.5px; margin-bottom:4px; }
+.ctr-sotto{ font-weight:800; color:var(--g); font-size:13px; margin-top:6px; }
+.ctr-nota{ font-size:13px; color:var(--g); padding:2px 10px 6px 0; line-height:1.4; }
+.ctr-sez .ctr-nota{ padding:2px 0; }
+.ctr-err{ color:var(--rosso); font-weight:700; }
+.ctr-tab{ border-collapse:collapse; width:100%; font-size:13.5px; }
+.ctr-tab th{ text-align:left; color:var(--g); font-weight:700; padding:2px 8px 2px 0; width:46%; vertical-align:top; }
+.ctr-tab td{ color:var(--ink); padding:2px 0; font-weight:700; }
+.ctr-lista{ margin:2px 0 0 18px; padding:0; font-size:13.5px; }
+.ctr-scroll{ overflow-x:auto; margin-top:4px; }
+.ctr-atti{ border-collapse:collapse; width:100%; font-size:13px; }
+.ctr-atti th{ background:#e2e8f0; color:#1e293b; text-align:left; padding:3px 6px; white-space:nowrap; }
+.ctr-atti td{ padding:3px 6px; border-top:1px solid #e2e8f0; vertical-align:top; }
+.grp-ctr > .ctr-nota{ padding:0 10px 8px; }
 @media (max-width:900px){
   .corpo{ flex-direction:column; }
   .lista{ width:100%; flex:none; position:static; max-height:none; }
@@ -130,8 +151,8 @@ button{ font-family:inherit; }
    ⚠️ Nel file NON c'è nessun dato personale: tutto arriva da Firebase dopo l'accesso.
    ⚠️ Mai salvataggio automatico: si scrive solo col 💾.
    ============================================================================================ */
-var REV = "rev 6";
-var REV_DATA = "05dic26";
+var REV = "rev 7";
+var REV_DATA = "13dic26";
 var SCHEMA = 1;
 var COLL = "anagrafiche";
 var ADMIN_MAIL = "spazioireos@gmail.com";
@@ -153,7 +174,8 @@ function tipoDi(k){ for (var i = 0; i < CAMPI.length; i++) if (CAMPI[i][0] === k
 /* ===== stato ===== */
 var S = {
   utente: null, schede: {}, orig: {}, sporche: {}, sel: null, cerca: "", filtro: "tutti",
-  caricato: false, errore: "", salvando: false
+  caricato: false, errore: "", salvando: false,
+  contr: { dip: null, dipErr: "", dipStato: "", dipLetto: 0, colBk: null, colBkNome: "" }   /* rev 7: contratti, solo in memoria */
 };
 
 /* ===== utilità ===== */
@@ -578,27 +600,28 @@ function applicaPiano(righe, cat, fonte){
       });
       if (!a.codice && r.p.codice && !elenco().some(function(x){ return x.codice === r.p.codice; })) a.codice = r.p.codice;
     }
-    a[cat] = true; a.legami = a.legami || {}; a.legami[cat] = r.p.chiave;
+    if (cat === "xls"){ if (r.p.dip) a.dip = true; if (r.p.col) a.col = true; }   /* rev 7: l'Excel non è un'app, niente legame */
+    else { a[cat] = true; a.legami = a.legami || {}; a.legami[cat] = r.p.chiave; }
     segnaSporca(a.id);
   });
   return n;
 }
-function mostraPiano(righe, cat, fonte, titolo){
+function mostraPiano(righe, cat, fonte, titolo, nota){
   var conta = { nuova: 0, unisci: 0, salta: 0 }; righe.forEach(function(r){ conta[r.azione]++; });
   var h = '<div class="mod-tit">' + esc(titolo) + '</div>';
   h += '<p class="mod-txt">Ho trovato <b>' + righe.length + '</b> persone: <b>' + conta.nuova + '</b> diventano schede nuove, <b>' + conta.unisci + '</b> si uniscono a una scheda che c\'è già, <b>' + conta.salta + '</b> si saltano. ' +
-       'Dove una scheda ha già un dato diverso, quel dato <b>non</b> viene sostituito: finisce fra «da controllare» nella scheda. Niente si scrive finché non premi 💾 Salva.</p>';
+       'Dove una scheda ha già un dato diverso, quel dato <b>non</b> viene sostituito: finisce fra «da controllare» nella scheda. Niente si scrive finché non premi 💾 Salva.</p>' + (nota || "");
   h += '<div class="mod-scroll"><table class="tab-piano"><thead><tr><th>Persona (' + esc(fonte) + ')</th><th>Codice fiscale</th><th>Che cosa succede</th></tr></thead><tbody>';
   righe.forEach(function(r){
     var az = r.azione === "nuova" ? '<span class="ok">scheda nuova</span>' : r.azione === "unisci" ? '<span class="uni">si unisce a ' + esc(nomeIntero(r.con)) + (r.con.codice ? ' (' + esc(r.con.codice) + ')' : '') + '</span> · ' + esc(r.perche) + (r.diff && r.diff.length ? ' · <span class="att">da controllare: ' + esc(r.diff.map(etichetta).join(", ")) + '</span>' : '') : '<span class="no">si salta</span> · ' + esc(r.perche);
     h += '<tr><td>' + esc(nomeIntero(r.p.dati) || r.p.nome) + '</td><td>' + esc(r.p.dati.cf || "—") + '</td><td>' + az + '</td></tr>';
   });
-  h += '</tbody></table></div><div class="mod-azioni"><button class="btn btn-verde" id="pianoOk">✔ Trasferisci nell\'archivio</button><button class="btn" id="pianoNo">Annulla</button></div>';
+  h += '</tbody></table></div><div class="mod-azioni"><button class="btn btn-verde" id="pianoOk">' + (cat === "xls" ? "✔ Importa nell\'archivio" : "✔ Trasferisci nell\'archivio") + '</button><button class="btn" id="pianoNo">Annulla</button></div>';
   apriModale(h);
   document.getElementById("pianoNo").onclick = chiudiModale;
   document.getElementById("pianoOk").onclick = function(){
     var n = applicaPiano(righe, cat, fonte); chiudiModale(); render();
-    toast("Trasferite: " + n.nuove + " nuove, " + n.unite + " unite, " + n.saltate + " saltate. Ora premi 💾 Salva.", "#b45309");
+    toast((cat === "xls" ? "Importate: " : "Trasferite: ") + n.nuove + " nuove, " + n.unite + " unite, " + n.saltate + " saltate. Ora premi 💾 Salva.", "#b45309");
   };
 }
 /* Dipendenti: legge il documento dell'app Dipendenti (stesso progetto Firebase), in sola lettura */
@@ -641,6 +664,235 @@ function daCollaboratoriQui(){
   try { var b = bel ? JSON.parse(bel) : null; if (b && typeof b === "object") o.belfiore = b; } catch (e){}
   if (!collaboratoriDa(o, "Trasferimento da Collaboratori (dati di questo browser)"))
     window.alert("⚠️ I dati di Collaboratori in questo browser non contengono l'elenco dei collaboratori. Non ho toccato niente.");
+}
+
+/* ===== rev 7 (13/12/2026, Christian: «Se allego excel con le anagrafiche riesci a compilare la webapp Anagrafiche?» → «Nu* per tutto»):
+   «⬅ Importa da Excel». Legge un file Excel (.xlsx/.xls/.csv) nel browser, riconosce da solo le colonne dai titoli
+   (cognome, nome, nominativo, sesso, data e luogo di nascita, codice fiscale, email, residenza, domicilio, dipendente/collaboratore)
+   e fa lo stesso piano dei trasferimenti: abbina per codice fiscale e poi per nome, riempie SOLO i campi vuoti, i valori diversi
+   vanno fra «da controllare» (fonte «Excel»). Non mette legami con le app (lo fa da sé il 💾, rev 6). Niente si scrive finché non premi 💾.
+   ⚠ Diciture nuove, scritte da Claude. ===== */
+function xlsRaw(h){ return senzaAccenti(String(h == null ? "" : h)).toUpperCase().replace(/\([^)]*\)/g, " ").replace(/[^A-Z0-9]+/g, " ").replace(/\s+/g, " ").trim(); }
+var XLS_STOP = { DI: 1, DEL: 1, DELLA: 1, DELLO: 1, DEI: 1, E: 1, IL: 1, LA: 1, LO: 1, A: 1, DA: 1, IN: 1 };
+function xlsCampo(h){
+  var r = xlsRaw(h); if (!r) return "";
+  var t = r.split(" ").filter(function(w){ return !XLS_STOP[w]; }).join(" ");
+  var ha = function(re){ return re.test(t); };
+  if (/^NAT[OA]( O NATA| A| NATA)? IL\b/.test(r) || /^DATA NASCITA$|^DATA NASC$|^DT NASCITA$|^NASCITA DATA$/.test(t)) return "dataNascita";
+  if (/^NAT[OA]( O NATA| NATA)? A\b/.test(r) || /^(LUOGO|COMUNE|CITTA) NASCITA$|^NASCITA (LUOGO|COMUNE)$|^LUOGO NASC$/.test(t)) return "luogoNascita";
+  if (ha(/\bFISCALE\b/) || t === "CF" || t === "C F" || t === "COD FISC") return "cf";
+  if (ha(/MAIL/)) return "email";
+  if (t === "SESSO" || t === "GENERE" || t === "M F") return "sesso";
+  if (t === "COGNOME") return "cognome";
+  if (t === "NOME") return "nome";
+  if (t === "NOMINATIVO" || t === "COGNOME NOME" || t === "OPERATORE" || t === "DIPENDENTE COLLABORATORE NOMINATIVO") return "__nominativo";
+  if (t === "NOME COGNOME") return "__nomecognome";
+  if (ha(/\bDOM(ICILIO)?\b/)){
+    if (ha(/\bCAP\b/)) return "capDom";
+    if (ha(/\b(COMUNE|LUOGO|CITTA|LOCALITA)\b/)) return "luogoDom";
+    if (!ha(/\bPROV(INCIA)?\b/)) return "indDom";
+    return "";
+  }
+  if (ha(/\bRES(IDENZA|IDENTE)?\b/)){
+    if (ha(/\bCAP\b/)) return "capRes";
+    if (ha(/\b(COMUNE|LUOGO|CITTA|LOCALITA)\b/)) return "luogoRes";
+    if (!ha(/\bPROV(INCIA)?\b/)) return "indRes";
+    return "";
+  }
+  if (t === "INDIRIZZO" || t === "VIA") return "indRes";
+  if (t === "CAP") return "capRes";
+  if (t === "COMUNE" || t === "CITTA" || t === "LOCALITA") return "luogoRes";
+  if (t === "DIPENDENTE") return "__dip";
+  if (t === "COLLABORATORE" || t === "COLLABORATORE OCCASIONALE") return "__col";
+  if (/^(TIPO|CATEGORIA|RAPPORTO|TIPO RAPPORTO|TIPOLOGIA|CONTRATTO|TIPO CONTRATTO)$/.test(t)) return "__tipo";
+  return "";
+}
+function xlsSi(v){ var s = xlsRaw(v); return /^(SI|S|X|1|TRUE|VERO|OK)$/.test(s) || String(v).indexOf("✓") >= 0 || String(v).indexOf("✔") >= 0; }
+function xlsData(v){
+  if (v == null || v === "") return { v: "" };
+  if (typeof v === "number" && isFinite(v)){
+    var p = (typeof XLSX !== "undefined" && XLSX.SSF && XLSX.SSF.parse_date_code) ? XLSX.SSF.parse_date_code(v) : null;
+    if (p && p.y) return { v: pad2(p.d) + "/" + pad2(p.m) + "/" + p.y };
+    return { v: "", err: String(v) };
+  }
+  if (v instanceof Date && !isNaN(v)) return { v: pad2(v.getDate()) + "/" + pad2(v.getMonth() + 1) + "/" + v.getFullYear() };
+  var s = String(v).trim(), m, out = "";
+  if ((m = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))) out = pad2(+m[3]) + "/" + pad2(+m[2]) + "/" + m[1];
+  else if ((m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2}|\d{4})$/))){
+    var a = m[3]; if (a.length === 2){ var oggi = new Date().getFullYear() % 100; a = (+a > oggi ? "19" : "20") + a; }
+    out = pad2(+m[1]) + "/" + pad2(+m[2]) + "/" + a;
+  }
+  return dataValida(out) ? { v: out } : { v: "", err: s };
+}
+function xlsValore(k, v){
+  if (k === "dataNascita") return xlsData(v);
+  if (v == null) return { v: "" };
+  var s = typeof v === "number" ? String(v) : senzaSpazi(String(v));
+  if (k === "capRes" || k === "capDom"){ s = s.replace(/\D/g, ""); if (s && s.length < 5) s = ("00000" + s).slice(-5); }
+  if (k === "sesso"){ var u = xlsRaw(s); s = /^(M|MASCHIO|MASCHILE|UOMO)$/.test(u) ? "M" : /^(F|FEMMINA|FEMMINILE|DONNA)$/.test(u) ? "F" : ""; }
+  return { v: senzaSpazi(normValore(k, s)) };
+}
+/* sceglie foglio e riga dei titoli con più colonne riconosciute (nelle prime 10 righe) */
+function xlsLeggi(wb){
+  var meglio = null;
+  wb.SheetNames.forEach(function(nm){
+    var righe = XLSX.utils.sheet_to_json(wb.Sheets[nm], { header: 1, raw: true, defval: "" });
+    for (var r = 0; r < Math.min(10, righe.length); r++){
+      var mappa = {}, visti = {};
+      (righe[r] || []).forEach(function(h, c){ var k = xlsCampo(h); if (k && !visti[k]){ visti[k] = 1; mappa[c] = k; } });
+      var n = Object.keys(visti).length, conNome = visti.cognome || visti.__nominativo || visti.__nomecognome;
+      if (conNome && n >= 2 && (!meglio || n > meglio.n)) meglio = { foglio: nm, riga: r, mappa: mappa, n: n, righe: righe };
+    }
+  });
+  return meglio;
+}
+function xlsPersone(m){
+  var persone = [], date = [], perChiave = {};
+  for (var r = m.riga + 1; r < m.righe.length; r++){
+    var riga = m.righe[r] || [], d = {}, dip = false, col = false;
+    CAMPI.forEach(function(c){ d[c[0]] = ""; });
+    Object.keys(m.mappa).forEach(function(ci){
+      var k = m.mappa[ci], v = riga[ci];
+      if (v == null || v === "") return;
+      if (k === "__dip"){ if (xlsSi(v)) dip = true; return; }
+      if (k === "__col"){ if (xlsSi(v)) col = true; return; }
+      if (k === "__tipo"){ var tt = xlsRaw(v); if (/DIPEND/.test(tt)) dip = true; if (/COLLAB|OCCASION/.test(tt)) col = true; return; }
+      if (k === "__nominativo" || k === "__nomecognome"){
+        var p = senzaSpazi(String(v)).toUpperCase().split(/\s+/);
+        if (k === "__nominativo"){ if (!d.cognome) d.cognome = normValore("cognome", p.shift() || ""); if (!d.nome) d.nome = normValore("nome", p.join(" ")); }
+        else { if (!d.nome) d.nome = normValore("nome", p.shift() || ""); if (!d.cognome) d.cognome = normValore("cognome", p.join(" ")); }
+        return;
+      }
+      var x = xlsValore(k, v); if (x.err) date.push("riga " + (r + 1) + ": «" + x.err + "»");
+      if (x.v) d[k] = x.v;
+    });
+    d.cognome = senzaSpazi(d.cognome); d.nome = senzaSpazi(d.nome);
+    if (!d.cognome && !d.nome) continue;
+    var ch = d.cf ? "CF:" + d.cf : "N:" + chiaveNome(d.cognome, d.nome);
+    var esiste = perChiave[ch];
+    if (esiste){   /* la stessa persona su più righe: si uniscono i dati non vuoti */
+      CAMPI.forEach(function(c){ if (!esiste.dati[c[0]] && d[c[0]]) esiste.dati[c[0]] = d[c[0]]; });
+      esiste.dip = esiste.dip || dip; esiste.col = esiste.col || col; esiste.righe++;
+      continue;
+    }
+    var pr = { chiave: "", nome: nomeIntero(d), dati: d, codice: "", dip: dip, col: col, righe: 1 };
+    perChiave[ch] = pr; persone.push(pr);
+  }
+  return { persone: persone, date: date };
+}
+function importaExcel(file){
+  if (typeof XLSX === "undefined"){ window.alert("La libreria Excel non si è caricata: riprova quando torna la linea."); return; }
+  var r = new FileReader();
+  r.onload = function(){
+    var wb;
+    try { wb = XLSX.read(new Uint8Array(r.result), { type: "array" }); } catch (e){ window.alert("⚠️ Il file non si legge come Excel. Non ho toccato niente."); return; }
+    var m = xlsLeggi(wb);
+    if (!m){ window.alert("⚠️ Nel file non trovo le colonne delle anagrafiche: serve almeno una colonna «Cognome» (o «Nominativo») e un'altra colonna riconosciuta (Nome, Codice fiscale, Data di nascita…). Non ho toccato niente."); return; }
+    var x = xlsPersone(m);
+    if (!x.persone.length){ window.alert("⚠️ Nel foglio «" + m.foglio + "» non c'è nessuna persona con il cognome o il nome. Non ho toccato niente."); return; }
+    var usate = {}; Object.keys(m.mappa).forEach(function(c){ usate[m.mappa[c]] = 1; });
+    var nomiCol = Object.keys(usate).map(function(k){ return k === "__dip" ? "Dipendente" : k === "__col" ? "Collaboratore" : k === "__tipo" ? "Tipo (dipendente/collaboratore)" : k === "__nominativo" ? "Nominativo (cognome e nome)" : k === "__nomecognome" ? "Nome e cognome" : etichetta(k).replace(/ \(.*\)$/, ""); });
+    var doppie = x.persone.filter(function(p){ return p.righe > 1; }).length;
+    var nota = '<p class="mod-txt">Foglio <b>«' + esc(m.foglio) + '»</b>, titoli nella riga ' + (m.riga + 1) + '. Colonne riconosciute: <b>' + esc(nomiCol.join(", ")) + '</b>. Le altre colonne non si usano.' +
+      (doppie ? ' ' + doppie + ' persone erano su più righe: i loro dati sono stati uniti.' : '') + ' Le spunte «Dipendente» e «Collaboratore» si aggiungono soltanto, non si tolgono.</p>' +
+      (x.date.length ? '<div class="avv avv-giallo"><b>Date di nascita non riconosciute (lasciate vuote):</b> ' + esc(x.date.slice(0, 12).join(" · ")) + (x.date.length > 12 ? " …" : "") + '</div>' : '');
+    mostraPiano(piano(x.persone, "xls"), "xls", "Excel", "Importazione da Excel (" + file.name + ")", nota);
+  };
+  r.readAsArrayBuffer(file);
+}
+
+/* ===== rev 7: riquadro «Contratti» in SOLA LETTURA (Christian: «In Anagrafiche vediamo i contratti collegati alla persona?» → «Nu* per tutto»).
+   Dipendenti: documento report-ore-mensile dell'amministratore (stesso progetto Firebase), letto una volta e tenuto in memoria (↻ per rileggere).
+   Collaboratori: dati di QUESTO browser (spazioireos_opoc) oppure un backup di Collaboratori caricato qui (solo in memoria).
+   Non si scrive niente né in Dipendenti né in Collaboratori. ⚠ Diciture nuove, scritte da Claude. ===== */
+function contrDipLeggi(forza){
+  var C = S.contr; if (!S.utente || !db) return;
+  if (C.dipStato === "leggo" || (C.dipStato === "ok" && !forza)) return;
+  if (C.dipStato === "err" && !forza && Date.now() - (C.dipErrAt || 0) < 60000) return;   /* dopo un errore non riprova da solo prima di 60 s */
+  C.dipStato = "leggo"; C.dipErr = "";
+  db.collection("report-ore-mensile").doc(S.utente.uid).get().then(function(d){
+    C.dip = d.exists ? ((d.data() || {}).dipendenti || []) : []; C.dipStato = "ok"; C.dipLetto = Date.now(); contrAggiorna();
+  }).catch(function(e){ C.dipStato = "err"; C.dipErr = erroreTesto(e); C.dipErrAt = Date.now(); contrAggiorna(); });
+}
+function contrColDati(){
+  var C = S.contr;
+  if (C.colBk) return { ops: C.colBk, fonte: "backup «" + C.colBkNome + "» caricato qui" };
+  var v = null; try { v = localStorage.getItem("spazioireos_opoc"); } catch (e){}
+  if (!v) return null;
+  try { var o = JSON.parse(v); if (Array.isArray(o)) return { ops: o, fonte: "dati di Collaboratori di questo browser" }; } catch (e){}
+  return null;
+}
+function contrColCarica(file){
+  var r = new FileReader();
+  r.onload = function(){
+    var o; try { o = JSON.parse(r.result); } catch (e){ window.alert("⚠️ Il file non è un backup di Collaboratori leggibile (non è JSON)."); return; }
+    var ops = Array.isArray(o) ? o : (o && Array.isArray(o.operatori) ? o.operatori : null);
+    if (!ops || !ops.every(function(x){ return x && typeof x === "object"; })){ window.alert("⚠️ Questo file non è un backup di Collaboratori (manca l'elenco dei collaboratori)."); return; }
+    S.contr.colBk = ops; S.contr.colBkNome = file.name; contrAggiorna();
+    toast("Contratti di Collaboratori letti dal backup (solo per vederli: non si salva niente).");
+  };
+  r.readAsText(file);
+}
+function contrRiga(et, v){ return (v == null || String(v).trim() === "") ? "" : '<tr><th>' + esc(et) + '</th><td>' + esc(v) + '</td></tr>'; }
+function contrDipHtml(a){
+  var C = S.contr, h = '<div class="ctr-sez"><div class="ctr-tit">👔 Da Dipendenti</div>';
+  if (C.dipStato === "leggo" || C.dipStato === "") return h + '<div class="ctr-nota">Leggo Dipendenti…</div></div>';
+  if (C.dipStato === "err") return h + '<div class="ctr-nota ctr-err">Non riesco a leggere Dipendenti: ' + esc(C.dipErr) + '.</div></div>';
+  var leg = a.legami && a.legami.dip ? String(a.legami.dip) : "";
+  var dp = (C.dip || []).filter(function(x){ return (leg && String(x.id) === leg) || x.anaId === a.id; })[0];
+  if (!dp) return h + '<div class="ctr-nota">' + (a.dip ? 'Segnata «Dipendente», ma in Dipendenti non c\'è ancora la sua scheda (si crea lì con «+ Crea scheda»).' : 'Nessuna scheda in Dipendenti.') + '</div></div>';
+  var an = dp.ana || {};
+  h += '<table class="ctr-tab">' + contrRiga("Scheda in Dipendenti", dp.nome) +
+    contrRiga("Tipo di contratto", dp.tipoContratto === "determinato" ? "tempo determinato" : "tempo indeterminato") +
+    contrRiga("Data contratto", an.dataContratto) + contrRiga("Data avvio / assunzione", dp.dataAssunzione) +
+    contrRiga("Scadenza", dp.tipoContratto === "determinato" ? dp.scadenza : "") +
+    contrRiga("Proroghe (nuova scadenza)", (Array.isArray(dp.proroghe) ? dp.proroghe.filter(function(x){ return x && String(x).trim(); }) : []).join(" · ")) +
+    contrRiga("Livello", dp.livello) + contrRiga("Ore settimanali", dp.oreSett ? String(dp.oreSett).replace(".", ",") : "") +
+    contrRiga("Part / Full time", an.partFull) + contrRiga("Ruolo / qualifica", an.qualifica) +
+    contrRiga("Data cessazione", dp.dataCessazione || an.cessazione) + '</table>';
+  var tr = Array.isArray(dp.trasformazioni) ? dp.trasformazioni.map(function(t){ return typeof t === "string" ? { data: t } : (t || {}); }).filter(function(t){ return t.data; }) : [];
+  if (tr.length){
+    h += '<div class="ctr-sotto">Trasformazioni</div><ul class="ctr-lista">' + tr.map(function(t){
+      var p = []; if (t.livello) p.push("livello " + t.livello); if (t.oreSett) p.push(String(t.oreSett).replace(".", ",") + " h/sett."); if (t.superminimo !== undefined && t.superminimo !== "" && t.superminimo !== null) p.push("superminimo € " + String(t.superminimo).replace(".", ",")); if (t.toIndet) p.push("a tempo indeterminato");
+      return '<li>dal ' + esc(t.data) + (p.length ? ': ' + esc(p.join(", ")) : '') + '</li>';
+    }).join("") + '</ul>';
+  }
+  return h + '</div>';
+}
+function contrColHtml(a){
+  var h = '<div class="ctr-sez"><div class="ctr-tit">🧾 Da Collaboratori</div>', X = contrColDati();
+  if (!X) return h + '<div class="ctr-nota">I dati di Collaboratori non sono in questo browser (l\'app si usa su un altro computer). Per vederli carica un suo backup: <button class="btn btn-mini" id="btnCtrBk">📂 Carica backup di Collaboratori</button></div></div>';
+  var leg = a.legami && a.legami.col ? String(a.legami.col) : "";
+  var op = X.ops.filter(function(o){ return o && (o.anaId === a.id || (leg && String(o.name || "") === leg)); })[0];
+  if (!op) return h + '<div class="ctr-nota">' + (a.col ? 'Segnata «Collaboratore», ma nei ' + esc(X.fonte) + ' non c\'è la sua scheda.' : 'Nessuna scheda nei ' + esc(X.fonte) + '.') + ' <button class="btn btn-mini" id="btnCtrBk">📂 Carica backup di Collaboratori</button></div></div>';
+  var atti = (op.anag && Array.isArray(op.anag.atti)) ? op.anag.atti : [];
+  h += '<div class="ctr-nota">Scheda «' + esc(op.name || "") + '» · ' + esc(X.fonte) + ' <button class="btn btn-mini" id="btnCtrBk">📂 Carica backup di Collaboratori</button></div>';
+  if (!atti.length) return h + '<div class="ctr-nota">Nessun atto contrattuale scritto in Collaboratori.</div></div>';
+  h += '<div class="ctr-scroll"><table class="ctr-atti"><thead><tr><th>N.</th><th>Tipo atto</th><th>Qualifica</th><th>Luogo di lavoro</th><th>Contratto</th><th>Avvio</th><th>Conclusione</th><th>Importo / corpo-orario</th><th>Monte ore</th></tr></thead><tbody>';
+  atti.forEach(function(at, i){
+    at = at || {};
+    var luogo = [at.tipoAmbito, at.struttura, at.comuneIndirizzo].filter(function(x){ return x && String(x).trim(); }).join(" · ");
+    var imp = (at.importoOC ? "€ " + String(at.importoOC).replace(".", ",") : "") + (at.corpoOrario ? (at.importoOC ? " " : "") + String(at.corpoOrario).toLowerCase() : "");
+    var concl = (at.dataConclusione || "") + (at.dataProrogaTacita ? " (proroga tacita fino al " + at.dataProrogaTacita + ")" : "");
+    h += '<tr><td>' + (i + 1) + '</td><td>' + esc(at.tipoAtto || "") + '</td><td>' + esc(at.qualifica || "") + '</td><td>' + esc(luogo) + '</td><td>' + esc(at.dataContratto || "") + '</td><td>' + esc(at.dataAvvio || "") + '</td><td>' + esc(concl) + '</td><td>' + esc(imp) + '</td><td>' + esc(at.monteOreTot ? String(at.monteOreTot).replace(".", ",") : "non determinato") + '</td></tr>';
+  });
+  return h + '</tbody></table></div></div>';
+}
+function contrHtml(a){
+  var C = S.contr;
+  return '<div class="ctr-testa"><span>📄 Contratti (sola lettura)</span>' +
+    (C.dipStato === "ok" ? '<span class="ctr-letti">Dipendenti letto alle ' + pad2(new Date(C.dipLetto).getHours()) + '.' + pad2(new Date(C.dipLetto).getMinutes()) + '</span>' : '') +
+    '<button class="btn btn-mini" id="btnCtrRil" title="Rilegge i contratti da Dipendenti e da Collaboratori">↻ Rileggi</button></div>' +
+    '<div class="ctr-corpo">' + contrDipHtml(a) + contrColHtml(a) + '</div>' +
+    '<div class="ctr-nota">Si cambiano solo nelle loro app: qui si vedono e basta.</div>';
+}
+function contrLega(){
+  var b = document.getElementById("btnCtrRil"); if (b) b.onclick = function(){ contrDipLeggi(true); contrAggiorna(); };
+  var k = document.getElementById("btnCtrBk"); if (k) k.onclick = function(){ scegliFile(contrColCarica); };
+}
+function contrAggiorna(){
+  var box = document.getElementById("contratti"), a = scheda(S.sel);
+  if (!box || !a) return; box.innerHTML = contrHtml(a); contrLega();
 }
 
 /* ===== modale ===== */
@@ -732,6 +984,7 @@ function htmlScheda(a){
     });
     h += '</div></div>';
   });
+  h += '<div class="grp grp-ctr" id="contratti">' + contrHtml(a) + '</div>';
   h += '<div class="sch-azioni"><button class="btn" id="btnArch">' + (a.archiviata ? "↩ Riattiva" : "🗄 Archivia") + '</button>' +
        (S.sporche[a.id] ? '<button class="btn" id="btnAnnulla">↶ Annulla le modifiche di questa scheda</button>' : '') + '</div>';
   return h;
@@ -750,7 +1003,7 @@ function render(){
   var c = contatori();
   var h = '<header class="testa"><div class="tit"><span class="logo">🗂</span><div><div class="t1">Anagrafiche</div><div class="t2">Spazio Ireos · archivio unico di dipendenti e collaboratori</div></div><span class="rev">' + esc(REV) + ' · ' + esc(REV_DATA) + '</span></div>' +
     '<div class="azioni"><button class="btn btn-salva" id="btnSalva" disabled>💾 Salva</button><button class="btn" id="btnNuova">➕ Nuova persona</button>' +
-    '<button class="btn" id="btnDaDip">⬅ Trasferisci da Dipendenti</button><button class="btn" id="btnDaColQui">⬅ Trasferisci da Collaboratori (questo browser)</button><button class="btn" id="btnDaCol">⬅ Trasferisci da Collaboratori (backup)</button>' +
+    '<button class="btn" id="btnDaDip">⬅ Trasferisci da Dipendenti</button><button class="btn" id="btnDaColQui">⬅ Trasferisci da Collaboratori (questo browser)</button><button class="btn" id="btnDaCol">⬅ Trasferisci da Collaboratori (backup)</button><button class="btn" id="btnDaXls">⬅ Importa da Excel</button>' +
     '<button class="btn" id="btnExcel">📊 Excel</button><button class="btn" id="btnBackup">📥 Backup</button><button class="btn" id="btnRipr">📂 Ripristina backup</button><button class="btn" id="btnEsci">Esci</button></div></header>';
   if (S.errore) h += '<div class="avv avv-rosso fascia">' + esc(S.errore) + ' <button class="btn btn-mini" id="btnRileggi">↻ Rileggi</button></div>';
   if (!S.caricato && !S.errore) h += '<div class="fascia carica">Leggo l\'archivio…</div>';
@@ -761,6 +1014,7 @@ function render(){
     '<main class="scheda" id="scheda">' + htmlScheda(scheda(S.sel)) + '</main></div>';
   h += '<div class="legenda">Le caselle gialle con il bordo ambra si scrivono <b>solo qui</b>: le app Dipendenti e Collaboratori leggono questi dati (e li mostrano in grigio, senza poterli cambiare). Le modifiche arrivano nell\'archivio solo col 💾 Salva.</div>';
   app.innerHTML = h; legaApp(); aggiornaBarra();
+  if (S.sel && scheda(S.sel)){ contrLega(); contrDipLeggi(false); }
 }
 function htmlAccesso(){
   return '<div class="accesso"><h1>🗂 Anagrafiche</h1><p class="mod-txt">Archivio unico delle anagrafiche di dipendenti e collaboratori. Accesso riservato all\'amministrazione.</p>' +
@@ -782,6 +1036,7 @@ function legaApp(){
   var on = function(id, f){ var el = document.getElementById(id); if (el) el.onclick = f; };
   on("btnSalva", salva); on("btnNuova", nuova); on("btnDaDip", daDipendenti); on("btnExcel", excel); on("btnBackup", backup); on("btnRileggi", carica);
   on("btnDaCol", function(){ scegliFile(daCollaboratori); }); on("btnDaColQui", daCollaboratoriQui); on("btnRipr", function(){ scegliFile(ripristina); });
+  on("btnDaXls", function(){ scegliFile(importaExcel, ".xlsx,.xls,.xlsm,.ods,.csv"); });
   on("btnEsci", function(){ if (Object.keys(S.sporche).length && !window.confirm("⚠️ Ci sono modifiche NON salvate: uscendo si perdono. Esco lo stesso?")) return; S.sporche = {}; auth.signOut(); });
   on("btnCF", calcolaCF); on("btnDom", domComeRes); on("btnArch", archivia); on("btnAnnulla", annullaModifiche);
   var cerca = document.getElementById("cerca");
@@ -802,13 +1057,14 @@ function legaApp(){
     sch.onclick = function(e){ var u = e.target.getAttribute("data-diffusa"), g = e.target.getAttribute("data-diffign"); if (u != null) diffUsa(parseInt(u, 10)); if (g != null) diffIgnora(parseInt(g, 10)); };
   }
 }
-function scegliFile(f){ var i = document.createElement("input"); i.type = "file"; i.accept = ".json,application/json"; i.onchange = function(){ if (i.files && i.files[0]) f(i.files[0]); }; i.click(); }
+function scegliFile(f, acc){ var i = document.createElement("input"); i.type = "file"; i.accept = acc || ".json,application/json"; i.onchange = function(){ if (i.files && i.files[0]) f(i.files[0]); }; i.click(); }
 document.addEventListener("keydown", function(e){ if (e.key === "Escape") chiudiModale(); });
 
 if (fbOk){
   auth.onAuthStateChanged(function(u){
     S.utente = u ? { uid: u.uid, email: u.email } : null;
     S.schede = {}; S.orig = {}; S.sporche = {}; S.sel = null; S.caricato = false;
+    S.contr = { dip: null, dipErr: "", dipStato: "", dipLetto: 0, colBk: null, colBkNome: "" };
     render();
     if (u && u.email === ADMIN_MAIL) carica();
   });
