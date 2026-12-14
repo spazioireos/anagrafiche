@@ -41,7 +41,7 @@ button{ font-family:inherit; }
 .v-nome{ font-weight:800; font-size:14.5px; color:var(--ink); }
 .v-sotto{ font-size:12.5px; color:var(--g); display:flex; gap:5px; align-items:center; }
 .cat{ font-size:12.5px; font-weight:800; padding:0 6px; border-radius:5px; color:#fff; }
-.cat-d{ background:#2f6fae; } .cat-c{ background:#7c3aed; }
+.cat-d{ background:#2f6fae; } .cat-c{ background:#7c3aed; } .cat-p{ background:#0f766e; }   /* rev 10 */
 .pall{ color:var(--ambra); font-size:14px; } .att-mini{ color:#b45309; font-weight:800; }
 .scheda{ flex:1; min-width:0; background:#fff; border:1px solid var(--bord); border-radius:10px; padding:10px 12px; }
 .vuota{ color:var(--g); padding:18px 6px; font-size:14px; }
@@ -152,8 +152,8 @@ button{ font-family:inherit; }
    ⚠️ Nel file NON c'è nessun dato personale: tutto arriva da Firebase dopo l'accesso.
    ⚠️ Mai salvataggio automatico: si scrive solo col 💾.
    ============================================================================================ */
-var REV = "rev 9";
-var REV_DATA = "13dic26";
+var REV = "rev 10";
+var REV_DATA = "14dic26";
 var SCHEMA = 1;
 var COLL = "anagrafiche";
 var ADMIN_MAIL = "spazioireos@gmail.com";
@@ -169,8 +169,17 @@ var CAMPI = [
 ];
 var GRUPPI = [["Dati anagrafici", ["cognome", "nome", "sesso", "dataNascita", "luogoNascita", "cf", "email"]],
               ["Residenza", ["indRes", "capRes", "luogoRes"]], ["Domicilio", ["indDom", "capDom", "luogoDom"]]];
-function etichetta(k){ for (var i = 0; i < CAMPI.length; i++) if (CAMPI[i][0] === k) return CAMPI[i][1]; return k; }
-function tipoDi(k){ for (var i = 0; i < CAMPI.length; i++) if (CAMPI[i][0] === k) return CAMPI[i][2]; return "testo"; }
+/* rev 10 (14/12/2026, Christian: sezione «Titolari di partita IVA» → «Da Anagrafiche», «Nu*»): spunta «Titolare P.IVA» (campo piva)
+   e tre campi in più, letti dalla webapp Titolari P.IVA. NON stanno in CAMPI: i 13 campi restano quelli che leggono Dipendenti e Collaboratori. */
+var CAMPI_PIVA = [["partitaIva", "Partita IVA", "piva"], ["ragSoc", "Ragione sociale (se c'è)", "maiu"], ["pec", "PEC", "email"]];
+function etichetta(k){ var L = CAMPI.concat(CAMPI_PIVA); for (var i = 0; i < L.length; i++) if (L[i][0] === k) return L[i][1]; return k; }
+function tipoDi(k){ var L = CAMPI.concat(CAMPI_PIVA); for (var i = 0; i < L.length; i++) if (L[i][0] === k) return L[i][2]; return "testo"; }
+/* partita IVA italiana: 11 cifre, l'ultima di controllo */
+function pivaValida(s){
+  s = String(s == null ? "" : s); if (!/^\d{11}$/.test(s)) return false;
+  var t = 0; for (var i = 0; i < 10; i++){ var d = +s.charAt(i); if (i % 2){ d *= 2; if (d > 9) d -= 9; } t += d; }
+  return (10 - t % 10) % 10 === +s.charAt(10);
+}
 
 /* ===== stato ===== */
 var S = {
@@ -281,7 +290,10 @@ function problemi(a){
 function avvisi(a){
   var w = [];
   if (a.cf && !cfValido(a.cf)) w.push("il codice fiscale non torna (lettera di controllo o lunghezza)");
-  if (!a.dip && !a.col) w.push("non è segnata né come dipendente né come collaboratore: nessuna delle due app la vedrà");
+  if (!a.dip && !a.col && !a.piva) w.push("non è segnata né come dipendente, né come collaboratore, né come titolare di partita IVA: nessuna app la vedrà");
+  if (a.piva && !a.partitaIva) w.push("è segnata «Titolare P.IVA» ma manca la partita IVA");
+  if (a.partitaIva && !pivaValida(a.partitaIva)) w.push("la partita IVA non torna (servono 11 cifre e l'ultima di controllo deve tornare)");
+  if (a.partitaIva){ var dpv = elenco().filter(function(x){ return x.id !== a.id && x.partitaIva === a.partitaIva; }); if (dpv.length) w.push("la partita IVA " + a.partitaIva + " è anche di " + dpv.map(nomeIntero).join(", ")); }
   var om = omonimi(a);
   if (om.length) w.push("c'è già un'altra persona con lo stesso nome (" + om.map(function(x){ return x.codice || x.id; }).join(", ") + "): controlla che non sia la stessa");
   if (a.capRes && !/^\d{5}$/.test(String(a.capRes).trim())) w.push("il CAP di residenza non è di 5 cifre");
@@ -313,8 +325,9 @@ function erroreTesto(e){
    così gli abbinamenti per nome nelle altre app non falliscono per uno spazio. Vale per il 💾, il ripristino e i trasferimenti. */
 function senzaSpazi(v){ return String(v == null ? "" : v).trim(); }
 function pulisciPerSalvare(a){
-  var o = { id: a.id, codice: a.codice || "", dip: !!a.dip, col: !!a.col, archiviata: !!a.archiviata, ver: a.ver || 0, legami: a.legami || {}, diff: a.diff || [] };
+  var o = { id: a.id, codice: a.codice || "", dip: !!a.dip, col: !!a.col, piva: !!a.piva, archiviata: !!a.archiviata, ver: a.ver || 0, legami: a.legami || {}, diff: a.diff || [] };
   CAMPI.forEach(function(c){ o[c[0]] = senzaSpazi(a[c[0]]); });
+  CAMPI_PIVA.forEach(function(c){ o[c[0]] = senzaSpazi(a[c[0]]); });   /* rev 10 */
   o.creata = a.creata || Date.now(); o.modificata = a.modificata || Date.now();
   return JSON.parse(JSON.stringify(o));
 }
@@ -402,10 +415,12 @@ window.addEventListener("beforeunload", function(e){ if (Object.keys(S.sporche).
 /* ===== azioni sulla scheda ===== */
 function nuova(){
   var id = nuovoId();
-  S.schede[id] = { id: id, codice: "", dip: false, col: false, archiviata: false, ver: 0, legami: {}, diff: [] };
+  S.schede[id] = { id: id, codice: "", dip: false, col: false, piva: false, archiviata: false, ver: 0, legami: {}, diff: [] };
   CAMPI.forEach(function(c){ S.schede[id][c[0]] = ""; });
+  CAMPI_PIVA.forEach(function(c){ S.schede[id][c[0]] = ""; });
   if (S.filtro === "dip") S.schede[id].dip = true;
   if (S.filtro === "col") S.schede[id].col = true;
+  if (S.filtro === "piva") S.schede[id].piva = true;
   S.sel = id; segnaSporca(id); render();
   var el = document.querySelector('[data-campo="cognome"]'); if (el) el.focus();
 }
@@ -415,6 +430,7 @@ function normValore(k, v){
   if (t === "cf") return normCF(s);
   if (t === "sesso") return s.toUpperCase().replace(/[^MF]/g, "").slice(0, 1);
   if (t === "cap") return s.replace(/\D/g, "").slice(0, 5);
+  if (t === "piva") return s.replace(/\D/g, "").slice(0, 11);
   if (t === "email") return s.trim();
   return s;
 }
@@ -612,19 +628,19 @@ var XD_RIF = "C.F./P.IVA 06314390961";
 /* rev 9: stesso foglio di prima (stesse colonne e stessi titoli, così «⬅ Importa da Excel» lo rilegge), in A4 orizzontale; data di nascita = data vera (gg/mm/aa). */
 function anaDataVera(s){ var m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(s || "")); return (m && dataValida(s)) ? new Date(+m[3], +m[2] - 1, +m[1], 12) : (s || ""); }
 function excel(){
-  var testa = ["Codice", "Identificativo", "Dipendente", "Collaboratore", "Stato"].concat(CAMPI.map(function(c){ return c[1].toUpperCase(); }));
-  var larg = { Codice: 6, Identificativo: 13, Dipendente: 10, Collaboratore: 12, Stato: 11, cognome: 12, nome: 11, sesso: 7, dataNascita: 14, luogoNascita: 11, cf: 17, email: 16, indRes: 15, capRes: 11, luogoRes: 11, indDom: 15, capDom: 11, luogoDom: 11 };
+  var testa = ["Codice", "Identificativo", "Dipendente", "Collaboratore", "Stato"].concat(CAMPI.map(function(c){ return c[1].toUpperCase(); })).concat(["TITOLARE P.IVA", "PARTITA IVA", "RAGIONE SOCIALE", "PEC"]);   /* rev 10: in fondo, così «Importa da Excel» rilegge il file come prima */
+  var larg = { Codice: 6, Identificativo: 13, Dipendente: 10, Collaboratore: 12, Stato: 11, cognome: 12, nome: 11, sesso: 7, dataNascita: 14, luogoNascita: 11, cf: 17, email: 16, indRes: 15, capRes: 11, luogoRes: 11, indDom: 15, capDom: 11, luogoDom: 11, "TITOLARE P.IVA": 9, "PARTITA IVA": 13, "RAGIONE SOCIALE": 15, PEC: 16 };
   var colonne = testa.map(function(h, i){
-    var k = i < 5 ? h : CAMPI[i - 5][0];
-    return { tit: h, larg: larg[k] || 12, tipo: k === "dataNascita" ? "data" : "testo", al: (k === "Dipendente" || k === "Collaboratore" || k === "sesso" || k === "capRes" || k === "capDom") ? "center" : null };
+    var k = (i < 5 || i >= 5 + CAMPI.length) ? h : CAMPI[i - 5][0];
+    return { tit: h, larg: larg[k] || 12, tipo: k === "dataNascita" ? "data" : "testo", al: (k === "Dipendente" || k === "Collaboratore" || k === "TITOLARE P.IVA" || k === "sesso" || k === "capRes" || k === "capDom") ? "center" : null };
   });
   var lista = elenco().sort(ordina);
   var righe = lista.map(function(a){
-    return { c: [a.codice || "", a.id, a.dip ? "SÌ" : "", a.col ? "SÌ" : "", a.archiviata ? "ARCHIVIATA" : "ATTIVA"].concat(CAMPI.map(function(c){ return c[0] === "dataNascita" ? anaDataVera(a[c[0]]) : (a[c[0]] || ""); })),
+    return { c: [a.codice || "", a.id, a.dip ? "SÌ" : "", a.col ? "SÌ" : "", a.archiviata ? "ARCHIVIATA" : "ATTIVA"].concat(CAMPI.map(function(c){ return c[0] === "dataNascita" ? anaDataVera(a[c[0]]) : (a[c[0]] || ""); })).concat([a.piva ? "SÌ" : "", a.partitaIva || "", a.ragSoc || "", a.pec || ""]),
       stili: a.archiviata ? { 4: { colore: "FF8A6100", grassetto: true } } : null };
   });
-  var nd = lista.filter(function(a){ return a.dip; }).length, nc = lista.filter(function(a){ return a.col; }).length, na = lista.filter(function(a){ return a.archiviata; }).length;
-  righe.push({ t: "totale", c: ["TOTALE: " + lista.length + " schede · " + nd + " dipendenti · " + nc + " collaboratori · " + na + " archiviate"], unisciDa: 1 });
+  var nd = lista.filter(function(a){ return a.dip; }).length, nc = lista.filter(function(a){ return a.col; }).length, na = lista.filter(function(a){ return a.archiviata; }).length, np = lista.filter(function(a){ return a.piva; }).length;
+  righe.push({ t: "totale", c: ["TOTALE: " + lista.length + " schede · " + nd + " dipendenti · " + nc + " collaboratori · " + np + " titolari P.IVA · " + na + " archiviate"], unisciDa: 1 });
   xa4Report({ file: nomeFile("Anagrafiche", "xlsx"), titolo: "FOGLIO ANAGRAFICHE — Spazio Ireos", soggetto: "Anagrafiche", rif: "C.F./P.IVA 06314390961",
     fogli: [{ nome: "Anagrafiche", titolo: "FOGLIO ANAGRAFICHE — Spazio Ireos", sottotitolo: "Dati al " + xa4Oggi() + " · in ordine di cognome", orient: "landscape", compatta: true, colonne: colonne, righe: righe,
       note: ["Le date di nascita sono date vere (gg/mm/aa). Il file si può rileggere col pulsante «Importa da Excel»."] }] })
@@ -1021,19 +1037,20 @@ function visibili(){
       if (S.filtro === "dip" && !a.dip) return false;
       if (S.filtro === "col" && !a.col) return false;
       if (S.filtro === "entr" && !(a.dip && a.col)) return false;
-      if (S.filtro === "nessuna" && (a.dip || a.col)) return false;
+      if (S.filtro === "piva" && !a.piva) return false;
+      if (S.filtro === "nessuna" && (a.dip || a.col || a.piva)) return false;
     }
     if (!q) return true;
     return senzaAccenti(nomeIntero(a) + " " + (a.cf || "") + " " + (a.codice || "")).toUpperCase().indexOf(q) >= 0;
   }).sort(ordina);
 }
 function contatori(){
-  var c = { tutti: 0, dip: 0, col: 0, entr: 0, nessuna: 0, arch: 0 };
-  elenco().forEach(function(a){ if (a.archiviata){ c.arch++; return; } c.tutti++; if (a.dip) c.dip++; if (a.col) c.col++; if (a.dip && a.col) c.entr++; if (!a.dip && !a.col) c.nessuna++; });
+  var c = { tutti: 0, dip: 0, col: 0, piva: 0, entr: 0, nessuna: 0, arch: 0 };
+  elenco().forEach(function(a){ if (a.archiviata){ c.arch++; return; } c.tutti++; if (a.dip) c.dip++; if (a.col) c.col++; if (a.piva) c.piva++; if (a.dip && a.col) c.entr++; if (!a.dip && !a.col && !a.piva) c.nessuna++; });
   return c;
 }
 function rigaElenco(a){
-  var b = (a.dip ? '<span class="cat cat-d" title="Dipendente">D</span>' : '') + (a.col ? '<span class="cat cat-c" title="Collaboratore">C</span>' : '');
+  var b = (a.dip ? '<span class="cat cat-d" title="Dipendente">D</span>' : '') + (a.col ? '<span class="cat cat-c" title="Collaboratore">C</span>' : '') + (a.piva ? '<span class="cat cat-p" title="Titolare di partita IVA">P</span>' : '');
   var mod = S.sporche[a.id] ? '<span class="pall" title="Modifiche non salvate">●</span>' : '';
   var att = (a.diff && a.diff.length) ? '<span class="att-mini" title="Dati da controllare">⚠</span>' : '';
   return '<button class="voce' + (S.sel === a.id ? ' sel' : '') + (a.archiviata ? ' arch' : '') + '" data-id="' + esc(a.id) + '"><span class="v-nome">' + (esc(nomeIntero(a)) || '<i>(senza nome)</i>') + '</span>' +
@@ -1069,7 +1086,7 @@ function htmlScheda(a){
   h += '<div class="sch-ident">' +
     '<label class="fld"><span>Codice operatore (automatico)</span><input class="ro" value="' + esc(a.codice || "") + '" placeholder="si assegna al salvataggio" disabled title="3 lettere del cognome più una cifra: si assegna da solo al primo salvataggio e poi non cambia più, anche se cambia il cognome."></label>' +
     '<label class="fld"><span>Identificativo interno</span><input class="ro" value="' + esc(a.id) + '" disabled title="Non cambia mai: è il legame con le app Dipendenti e Collaboratori."></label>' +
-    '<div class="fld fld-cats"><span>Categoria</span><div class="cats"><label class="chk"><input type="checkbox" data-cat="dip"' + (a.dip ? " checked" : "") + '> Dipendente</label><label class="chk"><input type="checkbox" data-cat="col"' + (a.col ? " checked" : "") + '> Collaboratore</label></div></div>' +
+    '<div class="fld fld-cats"><span>Categoria</span><div class="cats"><label class="chk"><input type="checkbox" data-cat="dip"' + (a.dip ? " checked" : "") + '> Dipendente</label><label class="chk"><input type="checkbox" data-cat="col"' + (a.col ? " checked" : "") + '> Collaboratore</label><label class="chk"><input type="checkbox" data-cat="piva"' + (a.piva ? " checked" : "") + '> Titolare P.IVA</label></div></div>' +
     '<div class="fld"><span>Ultimo salvataggio</span><div class="ro-txt">' + (a.modificata ? esc(quando(a.modificata)) : "mai salvata") + '</div></div></div>';
   h += '<div id="avvisi">' + htmlAvvisi(a) + '</div>';
   if (a.diff && a.diff.length){
@@ -1095,6 +1112,14 @@ function htmlScheda(a){
     });
     h += '</div></div>';
   });
+  if (a.piva || a.partitaIva || a.ragSoc || a.pec){   /* rev 10 */
+    h += '<div class="grp"><div class="grp-tit">Titolare di partita IVA</div><div class="grp-campi">';
+    CAMPI_PIVA.forEach(function(c){
+      var k = c[0], v = a[k] || "", st = (k === "partitaIva" && v) ? (pivaValida(v) ? '<span class="cf-ok">✓</span>' : '<span class="cf-no" title="La cifra di controllo non torna">✗</span>') : "";
+      h += '<label class="fld"><span>' + esc(c[1]) + st + '</span><span class="in-riga"><input data-campo="' + k + '" value="' + esc(v) + '"' + (c[2] === "piva" ? ' inputmode="numeric" maxlength="11"' : c[2] === "email" ? ' type="email" autocomplete="off"' : ' autocomplete="off"') + '></span></label>';
+    });
+    h += '</div></div>';
+  }
   h += '<div class="grp grp-ctr" id="contratti">' + contrHtml(a) + '</div>';
   h += '<div class="sch-azioni"><button class="btn" id="btnArch">' + (a.archiviata ? "↩ Riattiva" : "🗄 Archivia") + '</button>' +
        (S.sporche[a.id] ? '<button class="btn" id="btnAnnulla">↶ Annulla le modifiche di questa scheda</button>' : '') + '</div>';
@@ -1119,11 +1144,11 @@ function render(){
   if (S.errore) h += '<div class="avv avv-rosso fascia">' + esc(S.errore) + ' <button class="btn btn-mini" id="btnRileggi">↻ Rileggi</button></div>';
   if (!S.caricato && !S.errore) h += '<div class="fascia carica">Leggo l\'archivio…</div>';
   h += '<div class="corpo"><aside class="lista"><input class="cerca" id="cerca" placeholder="🔎 Cerca: cognome, nome, codice fiscale o codice" value="' + esc(S.cerca) + '">' +
-    '<div class="filtri">' + [["tutti", "Tutti", c.tutti], ["dip", "Dipendenti", c.dip], ["col", "Collaboratori", c.col], ["entr", "Tutte e due", c.entr], ["nessuna", "Senza categoria", c.nessuna], ["arch", "Archiviate", c.arch]]
+    '<div class="filtri">' + [["tutti", "Tutti", c.tutti], ["dip", "Dipendenti", c.dip], ["col", "Collaboratori", c.col], ["piva", "Titolari P.IVA", c.piva], ["entr", "Dipendenti e collaboratori", c.entr], ["nessuna", "Senza categoria", c.nessuna], ["arch", "Archiviate", c.arch]]
       .map(function(f){ return '<button class="filtro' + (S.filtro === f[0] ? ' on' : '') + '" data-filtro="' + f[0] + '">' + f[1] + ' <b>' + f[2] + '</b></button>'; }).join("") + '</div>' +
     '<div class="voci" id="voci">' + visibili().map(rigaElenco).join("") + (S.caricato && !visibili().length ? '<div class="vuota">Nessuna persona.</div>' : '') + '</div></aside>' +
     '<main class="scheda" id="scheda">' + htmlScheda(scheda(S.sel)) + '</main></div>';
-  h += '<div class="legenda">Le caselle gialle con il bordo ambra si scrivono <b>solo qui</b>: le app Dipendenti e Collaboratori leggono questi dati (e li mostrano in grigio, senza poterli cambiare). Le modifiche arrivano nell\'archivio solo col 💾 Salva.</div>';
+  h += '<div class="legenda">Le caselle gialle con il bordo ambra si scrivono <b>solo qui</b>: le app Dipendenti, Collaboratori e Titolari P.IVA leggono questi dati (e li mostrano in grigio, senza poterli cambiare). Le modifiche arrivano nell\'archivio solo col 💾 Salva.</div>';
   app.innerHTML = h; legaApp(); aggiornaBarra();
   if (S.sel && scheda(S.sel)){ contrLega(); contrDipLeggi(false); }
 }

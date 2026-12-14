@@ -10,7 +10,16 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   struttura) + `corpo.js` (logica) + `belfiore.txt` (codici dei comuni per il codice fiscale). **Non modificare
   `index.html` a mano**: si modifica la sorgente e si rifà. `build.sh` controlla la sintassi (`node --check`) e copia la
   pagina nel banco comune (`/anag/`).
-- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 9 · 13dic26 — sul ramo, in attesa del «main» di Christian** (su `main` la rev 8). Prima: **rev 8 · 13dic26, approvata da Christian e portata su `main` il 13/12/2026 («nu\* main tutte insieme»), da verificare da lui con Firebase vero e i suoi modelli Word** (prima su `main` la rev 7).
+- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 10 · 14dic26 — sul ramo, in attesa del «main» di Christian** (su `main` la rev 8). Prima: **rev 9 · 13dic26 — sul ramo**. Prima: **rev 8 · 13dic26, approvata da Christian e portata su `main` il 13/12/2026 («nu\* main tutte insieme»), da verificare da lui con Firebase vero e i suoi modelli Word** (prima su `main` la rev 7).
+  🧾 **rev 10 (14/12/2026, Christian: sezione «Titolari di partita IVA», dati «Da Anagrafiche», «Nu\*»)**: spunta **«Titolare P.IVA»** (campo `piva`) accanto a
+  Dipendente e Collaboratore, badge **«P»** (`.cat-p`, verde petrolio), filtro **«Titolari P.IVA»** («Entrambi» ora si chiama «Dipendenti e collaboratori»), e il
+  gruppo **«Titolare di partita IVA»** con tre campi (`CAMPI_PIVA`: `partitaIva` con ✓/✗ della cifra di controllo `pivaValida`, `ragSoc` in maiuscolo, `pec`),
+  che compare se la spunta c'è o se uno dei tre è scritto. **Non stanno in `CAMPI`**: i 13 campi letti da Dipendenti e Collaboratori non cambiano. Avvisi nuovi:
+  spunta senza partita IVA, partita IVA che non torna, partita IVA uguale a quella di un'altra scheda; l'avviso «nessuna app la vedrà» conta anche la P.IVA.
+  Excel: 4 colonne in fondo (TITOLARE P.IVA, PARTITA IVA, RAGIONE SOCIALE, PEC) e i titolari nel TOTALE. Li legge la webapp nuova **Titolari di partita IVA**
+  (repository `titolari-piva`). ⚠️ Diciture nuove, scritte da Claude: la spunta, il filtro, il gruppo, le etichette, gli avvisi. **Provato**: `collaudo/fa-rev10.cjs`
+  **20/0** (confronto con la rev 9 in `/anag9/`); `fa-fase1` 40/0 · `fa-rev3` 14/0 · `fa-rev4` 10/0 · `fa-rev5` 14/0 · `fa-rev7` 37/0 · `fa-rev8` 11/0 · `fa-rev9`
+  10/0 (Z01 legge la revisione dal file: attesa aggiornata, non aggirata) · `cf-indip` 0 differenze; collegamenti `ic-03-b11` 18/0, `ic-04-b12` 25/0.
   📊 **rev 9 (13/12/2026, Christian: «Nu\* per quanto rimane da fare», l'adeguamento degli Excel allo standard A4 del §10.9)**: «📊 Excel» con **ExcelJS 4.4.0**
   (caricata solo al clic, modulo `xa4` uguale a Dipendenti ver238; `anaDataVera`). **Stesse colonne e stessi titoli di prima** (così «⬅ Importa da Excel» lo
   rilegge: provato, 3 persone riconosciute, nessuna scheda nuova, niente da controllare), A4 orizzontale, una pagina in larghezza, intestazione ripetuta,
@@ -80,7 +89,7 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   acceso col bordo verdone), filtri dell'elenco ambra chiarissimo `#fef6dc` con scritte verdoni (quello scelto ambra tenue col bordo verdone).
   ⚠️ **`__app` del backup resta «Foglio anagrafiche»**, di proposito: i backup già fatti si rimettono ancora. Nessun dato o calcolo toccato.
   **Provato**: `collaudo/fa-fase1.cjs` **40/0** (F02, F30, F34 aggiornati: targhetta e nomi dei file si leggono da `REV`). Online: https://spazioireos.github.io/anagrafiche/ (Pages da `main`).
-- **Dati**: Firebase progetto `spazio-ireos-foglio-ore` (lo stesso di Fogli ore e Dipendenti), collection **`anagrafiche`**,
+- **Dati**: Firebase progetto `spazio-ireos-foglio-ore` (lo stesso di Fogli ore e Dipendenti), collection **`anagrafiche`** (e, dalla rev 10, la webapp Titolari P.IVA legge da qui e scrive i suoi incarichi in `incarichiPiva`),
   **solo l'amministratore** `spazioireos@gmail.com` legge e scrive. Regole: `regole-firestore/regole-03dic26.rules` nel
   repository di **Fogli ore** (prove `test-anagrafiche.mjs` 12/0, `test-regole.mjs` 60/60). ✅ **Pubblicate da Christian in console il 03/12/2026** (sua conferma; testo non riletto da Claude). Nel repository **nessun dato personale** (è pubblico).
 - **Documento** (doc-id = identificativo interno `A…`, non cambia mai): `codice` (3 lettere del cognome + cifra), `dip`,

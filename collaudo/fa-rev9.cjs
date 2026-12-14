@@ -37,7 +37,7 @@ const dump = pg => pg.evaluate(p => __fakefb.dump(p), FO);
   const V = await apri(br, 'anag8', 'r9-v8'); const a = await scarica(V.pg, 'anag8'); await V.ctx.close();
   const A = await apri(br, 'anag', 'r9'); const pg = A.pg;
   const REVF = (fs.readFileSync(path.join(__dirname, '..', 'corpo.js'), 'utf8').match(/var REV = "(rev \d+)"/) || [])[1];
-  T('Z01 targhetta ' + REVF, /rev 9 · /.test(await pg.innerText('.rev')), REVF);
+  T('Z01 targhetta ' + REVF + ' (letta dal file, rev 9 o successiva)', (await pg.innerText('.rev')).indexOf(REVF + ' · ') >= 0 && +REVF.slice(4) >= 9, REVF);
   const b = await scarica(pg, 'anag');
   T('Z02 Excel scaricato con le due versioni, stesso nome salvo la revisione', a && b && a.nome.replace(/rev\d+/, 'r').replace(/\d\d\.\d\d\.xlsx/, '') === b.nome.replace(/rev\d+/, 'r').replace(/\d\d\.\d\d\.xlsx/, ''), (a && a.nome) + ' → ' + (b && b.nome));
   const vA = valori(a.f), vB = valori(b.f), manca = contiene(vA, vB);
@@ -47,7 +47,7 @@ const dump = pg => pg.evaluate(p => __fakefb.dump(p), FO);
   let data = null; ws.eachRow(r => r.eachCell(c => { if (c.value instanceof Date) data = c; }));
   T('Z05 data di nascita = data vera in gg/mm/aa', !!data && data.numFmt === 'dd/mm/yy', data && (data.value.toISOString() + ' ' + data.numFmt));
   let tot = ''; ws.eachRow(r => { const v = r.getCell(1).value; if (typeof v === 'string' && /^TOTALE/.test(v)) tot = v; });
-  T('Z06 riga TOTALE con i conteggi', /TOTALE: 3 schede · 2 dipendenti · 2 collaboratori · 1 archiviate/.test(tot), tot);
+  T('Z06 riga TOTALE con i conteggi', /TOTALE: 3 schede · 2 dipendenti · 2 collaboratori · (0 titolari P.IVA · )?1 archiviate/.test(tot), tot);
   const d = path.join(OUT, 'pdf'); fs.mkdirSync(d, { recursive: true });
   try { cp.execSync('cd ' + JSON.stringify(d) + ' && timeout 120 soffice --headless --convert-to pdf ' + JSON.stringify(b.f) + ' >/dev/null 2>&1'); } catch (e) {}
   const pdf = path.join(d, path.basename(b.f).replace(/\.xlsx$/, '.pdf')); const inf = fs.existsSync(pdf) ? cp.execSync('pdfinfo ' + JSON.stringify(pdf)).toString() : '';
