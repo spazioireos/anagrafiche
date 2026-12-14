@@ -10,7 +10,7 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   struttura) + `corpo.js` (logica) + `belfiore.txt` (codici dei comuni per il codice fiscale). **Non modificare
   `index.html` a mano**: si modifica la sorgente e si rifà. `build.sh` controlla la sintassi (`node --check`) e copia la
   pagina nel banco comune (`/anag/`).
-- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 10 · 14dic26 — sul ramo, in attesa del «main» di Christian** (su `main` la rev 8). Prima: **rev 9 · 13dic26 — sul ramo**. Prima: **rev 8 · 13dic26, approvata da Christian e portata su `main` il 13/12/2026 («nu\* main tutte insieme»), da verificare da lui con Firebase vero e i suoi modelli Word** (prima su `main` la rev 7).
+- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 10 · 14dic26 — approvata da Christian e portata su `main` il 14/12/2026 («Passa su main»), insieme alla rev 9** (prima su `main` la rev 8). Prima: **rev 9 · 13dic26**. Prima: **rev 8 · 13dic26, approvata da Christian e portata su `main` il 13/12/2026 («nu\* main tutte insieme»), da verificare da lui con Firebase vero e i suoi modelli Word** (prima su `main` la rev 7).
   🧾 **rev 10 (14/12/2026, Christian: sezione «Titolari di partita IVA», dati «Da Anagrafiche», «Nu\*»)**: spunta **«Titolare P.IVA»** (campo `piva`) accanto a
   Dipendente e Collaboratore, badge **«P»** (`.cat-p`, verde petrolio), filtro **«Titolari P.IVA»** («Entrambi» ora si chiama «Dipendenti e collaboratori»), e il
   gruppo **«Titolare di partita IVA»** con tre campi (`CAMPI_PIVA`: `partitaIva` con ✓/✗ della cifra di controllo `pivaValida`, `ragSoc` in maiuscolo, `pec`),
