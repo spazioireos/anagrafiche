@@ -807,10 +807,10 @@ function contrDipHtml(a){
   h += '<table class="ctr-tab">' + contrRiga("Scheda in Dipendenti", dp.nome) +
     contrRiga("Tipo di contratto", dp.tipoContratto === "determinato" ? "tempo determinato" : "tempo indeterminato") +
     contrRiga("Data contratto", an.dataContratto) + contrRiga("Data avvio / assunzione", dp.dataAssunzione) +
-    contrRiga("Scadenza", dp.tipoContratto === "determinato" ? dp.scadenza : "") +
+    contrRiga("Data conclusione / scadenza", dp.tipoContratto === "determinato" ? dp.scadenza : "") +
     contrRiga("Proroghe (nuova scadenza)", (Array.isArray(dp.proroghe) ? dp.proroghe.filter(function(x){ return x && String(x).trim(); }) : []).join(" · ")) +
-    contrRiga("Livello", dp.livello) + contrRiga("Ore settimanali", dp.oreSett ? String(dp.oreSett).replace(".", ",") : "") +
-    contrRiga("Part / Full time", an.partFull) + contrRiga("Ruolo / qualifica", an.qualifica) +
+    contrRiga("Livello di inquadramento", dp.livello) + contrRiga("Monte ore settimanali", dp.oreSett ? String(dp.oreSett).replace(".", ",") : "") +
+    contrRiga("Part / Full time", an.partFull) + contrRiga("Qualifica / ruolo", an.qualifica) + contrRiga("Ambito di lavoro", an.luogo) + contrRiga("Struttura (nome istituto / centro)", an.specificaStruttura) + contrRiga("Comune e indirizzo", an.ubicazione) +
     contrRiga("Data cessazione", dp.dataCessazione || an.cessazione) + '</table>';
   var tr = Array.isArray(dp.trasformazioni) ? dp.trasformazioni.map(function(t){ return typeof t === "string" ? { data: t } : (t || {}); }).filter(function(t){ return t.data; }) : [];
   if (tr.length){
@@ -833,7 +833,7 @@ function contrColHtml(a){
   var atti = (op.anag && Array.isArray(op.anag.atti)) ? op.anag.atti : [];
   h += '<div class="ctr-nota">Scheda «' + esc(op.name || "") + '» · ' + esc(X.fonte) + ' <button class="btn btn-mini" id="btnCtrBk">📂 Carica backup di Collaboratori</button></div>';
   if (!atti.length) return h + '<div class="ctr-nota">Nessun atto contrattuale scritto in Collaboratori.</div></div>';
-  h += '<div class="ctr-scroll"><table class="ctr-atti"><thead><tr><th>N.</th><th>Tipo atto</th><th>Qualifica</th><th>Luogo di lavoro</th><th>Contratto</th><th>Avvio</th><th>Conclusione</th><th>Importo / corpo-orario</th><th>Monte ore</th></tr></thead><tbody>';
+  h += '<div class="ctr-scroll"><table class="ctr-atti"><thead><tr><th>N.</th><th>Tipo atto</th><th>Qualifica / ruolo</th><th>Luogo di lavoro (ambito · struttura · comune e indirizzo)</th><th>Data contratto</th><th>Data avvio</th><th>Data conclusione</th><th>Importo · compenso: orario o a corpo</th><th>Massimale di ore</th></tr></thead><tbody>';
   atti.forEach(function(at, i){
     at = at || {};
     var luogo = [at.tipoAmbito, at.struttura, at.comuneIndirizzo].filter(function(x){ return x && String(x).trim(); }).join(" · ");
