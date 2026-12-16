@@ -34,7 +34,7 @@ async function scrivi(pg, k, v){ const el = pg.locator('[data-campo="' + k + '"]
   T('Y00 rev 9 (confronto): nessuna spunta «Titolare P.IVA» e nessun filtro', !(await V.pg.$('[data-cat="piva"]')) && !/Titolari P\.IVA/.test(await V.pg.innerText('body')));
   await V.ctx.close();
   const A = await apri(br, 'anag', 'r10'); const pg = A.pg;
-  T('Y01 targhetta rev 10', /rev 10 · /.test(await pg.innerText('.rev')));
+  T('Y01 targhetta rev 10 o successiva', (m => m && +m[1] >= 10)(/rev (\d+) · /.exec(await pg.innerText('.rev'))));   /* dalla rev 11: attesa aggiornata, non aggirata */
   T('Y02 filtro «Titolari P.IVA 1» e badge «P» su BIANCHI', /Titolari P\.IVA 1/.test(await pg.innerText('.filtri')) && (await pg.locator('.voce', { hasText: 'BIANCHI' }).locator('.cat-p').count()) === 1);
   await pg.click('[data-filtro="piva"]'); await pg.waitForTimeout(300);
   let voci = await pg.$$eval('.voce .v-nome', v => v.map(x => x.innerText));

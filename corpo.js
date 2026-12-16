@@ -8,8 +8,8 @@
    ⚠️ Nel file NON c'è nessun dato personale: tutto arriva da Firebase dopo l'accesso.
    ⚠️ Mai salvataggio automatico: si scrive solo col 💾.
    ============================================================================================ */
-var REV = "rev 10";
-var REV_DATA = "14dic26";
+var REV = "rev 11";
+var REV_DATA = "16dic26";
 var SCHEMA = 1;
 var COLL = "anagrafiche";
 var ADMIN_MAIL = "spazioireos@gmail.com";
@@ -986,8 +986,9 @@ function render(){
     return;
   }
   var c = contatori();
-  var h = '<header class="testa"><div class="tit"><span class="logo">🗂</span><div><div class="t1">Anagrafiche</div><div class="t2">Spazio Ireos · archivio unico di dipendenti e collaboratori</div></div><span class="rev">' + esc(REV) + ' · ' + esc(REV_DATA) + '</span></div>' +
-    '<div class="azioni"><button class="btn btn-salva" id="btnSalva" disabled>💾 Salva</button><button class="btn" id="btnNuova">➕ Nuova persona</button>' +
+  var h = '<header class="testa"><div class="tit"><span class="logo">🗂</span><div><div class="t1">Anagrafiche</div><div class="t2">Spazio Ireos · archivio unico di dipendenti e collaboratori</div></div><span class="rev">' + esc(REV) + ' · ' + esc(REV_DATA) + '</span>' +
+    '<button class="btn btn-salva" id="btnSalva" disabled>💾 Salva</button></div>' +   /* rev 11: in alto a destra, rosso vivo con scritta gialla */
+    '<div class="azioni"><button class="btn" id="btnNuova">➕ Nuova persona</button>' +
     '<button class="btn" id="btnDaDip">⬅ Trasferisci da Dipendenti</button><button class="btn" id="btnDaColQui">⬅ Trasferisci da Collaboratori (questo browser)</button><button class="btn" id="btnDaCol">⬅ Trasferisci da Collaboratori (backup)</button><button class="btn" id="btnDaXls">⬅ Importa da Excel</button>' +
     '<button class="btn" id="btnExcel">📊 Excel</button><button class="btn" id="btnBackup">📥 Backup</button><button class="btn" id="btnRipr">📂 Ripristina backup</button><button class="btn" id="btnEsci">Esci</button></div></header>';
   if (S.errore) h += '<div class="avv avv-rosso fascia">' + esc(S.errore) + ' <button class="btn btn-mini" id="btnRileggi">↻ Rileggi</button></div>';

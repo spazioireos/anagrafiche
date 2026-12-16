@@ -10,7 +10,14 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   struttura) + `corpo.js` (logica) + `belfiore.txt` (codici dei comuni per il codice fiscale). **Non modificare
   `index.html` a mano**: si modifica la sorgente e si rifà. `build.sh` controlla la sintassi (`node --check`) e copia la
   pagina nel banco comune (`/anag/`).
-- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 10 · 14dic26 — approvata da Christian e portata su `main` il 14/12/2026 («Passa su main»), insieme alla rev 9** (prima su `main` la rev 8). Prima: **rev 9 · 13dic26**. Prima: **rev 8 · 13dic26, approvata da Christian e portata su `main` il 13/12/2026 («nu\* main tutte insieme»), da verificare da lui con Firebase vero e i suoi modelli Word** (prima su `main` la rev 7).
+- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 11 · 16dic26 — sul ramo di lavoro, in attesa del via libera di Christian per `main`** (su `main` la rev 10). Prima: **rev 10 · 14dic26 — approvata da Christian e portata su `main` il 14/12/2026 («Passa su main»), insieme alla rev 9** (prima su `main` la rev 8).
+  🔴 **rev 11 (16/12/2026, Christian: «d'ora in poi in tutte le app il pulsante salva sia in rosso vivo e scritta gialla in alto a dx, ben visibile e si schiarisca o
+  diventi grigiolino se non utilizzabile», anteprima e «parti»)**: il **💾 Salva** sta sulla riga del titolo, a destra (gli altri pulsanti sotto, nello stesso
+  ordine); con modifiche da salvare rosso vivo `#e10600` con scritta gialla `#ffe600` (bordo `#7f0000`, 15px, alto 40px), senza niente da salvare grigiolino
+  `#e5e7eb` con scritta `#9ca3af` e spento (prima ambra sbiadito / ambra col bordo verdone). Stesso aspetto nelle sei app. Nient'altro cambia. **Provato**:
+  `collaudo/fa-rev11.cjs` **10/0** (390, 1400 e 1700px); `fa-fase1` 40/0 · `fa-rev3` 14/0 · `fa-rev4` 10/0 · `fa-rev5` 14/0 · `fa-rev7` 37/0 · `fa-rev8` 11/0 · `fa-rev9`
+  10/0 · `fa-rev10` 20/0 (Y01 accetta la rev 10 o successive: attesa aggiornata, non aggirata) · `cf-indip` 0 differenze. Le copie congelate per i confronti
+  (`/anag2/`…`/anag10/`) si rifanno dal git con `git show <commit>:index.html` e `localizza.py`. Prima: **rev 9 · 13dic26**. Prima: **rev 8 · 13dic26, approvata da Christian e portata su `main` il 13/12/2026 («nu\* main tutte insieme»), da verificare da lui con Firebase vero e i suoi modelli Word** (prima su `main` la rev 7).
   🧾 **rev 10 (14/12/2026, Christian: sezione «Titolari di partita IVA», dati «Da Anagrafiche», «Nu\*»)**: spunta **«Titolare P.IVA»** (campo `piva`) accanto a
   Dipendente e Collaboratore, badge **«P»** (`.cat-p`, verde petrolio), filtro **«Titolari P.IVA»** («Entrambi» ora si chiama «Dipendenti e collaboratori»), e il
   gruppo **«Titolare di partita IVA»** con tre campi (`CAMPI_PIVA`: `partitaIva` con ✓/✗ della cifra di controllo `pivaValida`, `ragSoc` in maiuscolo, `pec`),

@@ -131,6 +131,12 @@ button{ font-family:inherit; }
 .filtro{ background:#fef6dc; color:#14532d; border-color:#e8b84a; font-weight:700; }
 .filtro.on{ background:#fde68a; color:#14532d; border:2px solid #14532d; }
 .accesso h1{ color:#14532d; }
+/* rev 11 (16/12/2026, Christian: «in tutte le app il pulsante salva sia in rosso vivo e scritta gialla in alto a dx, ben visibile e si schiarisca o diventi
+   grigiolino se non utilizzabile»): lo stesso aspetto nelle sei app; il pulsante sta sulla riga del titolo, a destra */
+.testa .tit{ flex:1 1 100%; }
+.testa .tit .btn.btn-salva{ margin-left:auto; }
+.testa .btn.btn-salva{ background:#e5e7eb; color:#9ca3af; border:2px solid #cbd5e1; font-weight:900; font-size:15px; min-height:40px; padding:8px 18px; border-radius:8px; box-shadow:none; cursor:default; opacity:1; }
+.testa .btn.btn-salva.acceso{ background:#e10600; color:#ffe600; border-color:#7f0000; box-shadow:0 2px 6px rgba(0,0,0,.3); cursor:pointer; opacity:1; }
 </style>
 </head>
 <body>
