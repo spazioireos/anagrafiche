@@ -8,8 +8,8 @@
    ⚠️ Nel file NON c'è nessun dato personale: tutto arriva da Firebase dopo l'accesso.
    ⚠️ Mai salvataggio automatico: si scrive solo col 💾.
    ============================================================================================ */
-var REV = "rev 11";
-var REV_DATA = "16dic26";
+var REV = "rev 12";
+var REV_DATA = "17dic26";
 var SCHEMA = 1;
 var COLL = "anagrafiche";
 var ADMIN_MAIL = "spazioireos@gmail.com";
@@ -558,7 +558,7 @@ function applicaPiano(righe, cat, fonte){
 }
 function mostraPiano(righe, cat, fonte, titolo, nota){
   var conta = { nuova: 0, unisci: 0, salta: 0 }; righe.forEach(function(r){ conta[r.azione]++; });
-  var h = '<div class="mod-tit">' + esc(titolo) + '</div>';
+  var h = '<div class="mod-testa"><div class="mod-tit">' + esc(titolo) + '</div><button class="btn btn-salva-main" id="pianoOk">' + (cat === "xls" ? "✔ Importa nell\'archivio" : "✔ Trasferisci nell\'archivio") + '</button></div>';   /* rev 12: in alto a destra */
   h += '<p class="mod-txt">Ho trovato <b>' + righe.length + '</b> persone: <b>' + conta.nuova + '</b> diventano schede nuove, <b>' + conta.unisci + '</b> si uniscono a una scheda che c\'è già, <b>' + conta.salta + '</b> si saltano. ' +
        'Dove una scheda ha già un dato diverso, quel dato <b>non</b> viene sostituito: finisce fra «da controllare» nella scheda. Niente si scrive finché non premi 💾 Salva.</p>' + (nota || "");
   h += '<div class="mod-scroll"><table class="tab-piano"><thead><tr><th>Persona (' + esc(fonte) + ')</th><th>Codice fiscale</th><th>Che cosa succede</th></tr></thead><tbody>';
@@ -566,7 +566,7 @@ function mostraPiano(righe, cat, fonte, titolo, nota){
     var az = r.azione === "nuova" ? '<span class="ok">scheda nuova</span>' : r.azione === "unisci" ? '<span class="uni">si unisce a ' + esc(nomeIntero(r.con)) + (r.con.codice ? ' (' + esc(r.con.codice) + ')' : '') + '</span> · ' + esc(r.perche) + (r.diff && r.diff.length ? ' · <span class="att">da controllare: ' + esc(r.diff.map(etichetta).join(", ")) + '</span>' : '') : '<span class="no">si salta</span> · ' + esc(r.perche);
     h += '<tr><td>' + esc(nomeIntero(r.p.dati) || r.p.nome) + '</td><td>' + esc(r.p.dati.cf || "—") + '</td><td>' + az + '</td></tr>';
   });
-  h += '</tbody></table></div><div class="mod-azioni"><button class="btn btn-verde" id="pianoOk">' + (cat === "xls" ? "✔ Importa nell\'archivio" : "✔ Trasferisci nell\'archivio") + '</button><button class="btn" id="pianoNo">Annulla</button></div>';
+  h += '</tbody></table></div><div class="mod-azioni"><button class="btn btn-annulla-main" id="pianoNo">Annulla</button></div>';   /* rev 12: in fondo, morello */
   apriModale(h);
   document.getElementById("pianoNo").onclick = chiudiModale;
   document.getElementById("pianoOk").onclick = function(){
@@ -971,7 +971,7 @@ function htmlScheda(a){
   }
   h += '<div class="grp grp-ctr" id="contratti">' + contrHtml(a) + '</div>';
   h += '<div class="sch-azioni"><button class="btn" id="btnArch">' + (a.archiviata ? "↩ Riattiva" : "🗄 Archivia") + '</button>' +
-       (S.sporche[a.id] ? '<button class="btn" id="btnAnnulla">↶ Annulla le modifiche di questa scheda</button>' : '') + '</div>';
+       (S.sporche[a.id] ? '<button class="btn btn-annulla-main" id="btnAnnulla">↶ Annulla le modifiche di questa scheda</button>' : '') + '</div>';
   return h;
 }
 function render(){

@@ -10,7 +10,21 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   struttura) + `corpo.js` (logica) + `belfiore.txt` (codici dei comuni per il codice fiscale). **Non modificare
   `index.html` a mano**: si modifica la sorgente e si rifà. `build.sh` controlla la sintassi (`node --check`) e copia la
   pagina nel banco comune (`/anag/`).
-- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 11 · 16dic26 — approvata da Christian e portata su `main` il 16/12/2026 («Tutto su main»)** (su `main` la rev 10). Prima: **rev 10 · 14dic26 — approvata da Christian e portata su `main` il 14/12/2026 («Passa su main»), insieme alla rev 9** (prima su `main` la rev 8).
+- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 12 · 17dic26 — sul ramo di lavoro, non su main** (su `main` la rev 11). Prima: **rev 11 · 16dic26 — approvata da Christian e portata su `main` il 16/12/2026 («Tutto su main»)** (prima su `main` la rev 10).
+  🟥 **rev 12 (17/12/2026, Christian: «fai subito i Salva spostati in alto a destra del loro riquadro (usa il rosso acceso come colore pulsante) e «Annulla» lascialo
+  in fondo con pulsante morello e scritta gialla. Se non utilizzabili siano grigiolini»)**: inventario dei pulsanti che salvano: il 💾 Salva principale (`#btnSalva`)
+  era già in alto a destra, rosso vivo (rev 11), non toccato; l'unica finestra che conferma una scrittura è quella dei trasferimenti (`mostraPiano`: da Dipendenti,
+  da Collaboratori, da Excel): **«✔ Trasferisci nell'archivio» / «✔ Importa nell'archivio»** (`#pianoOk`) passa dal fondo (verde, accanto ad Annulla) alla riga
+  del titolo, a destra (classe nuova `btn-salva-main`: `#e10600`, scritta `#ffe600`, bordo 2px `#7f0000`, 900, 15px, alto 40px; spento grigiolino
+  `#e5e7eb`/`#9ca3af`/`#cbd5e1`; contenitore `.mod-testa`); il suo **«Annulla»** (`#pianoNo`) resta in fondo, **morello** `#5b2a6b` con scritta gialla `#ffe600`,
+  bordo 2px `#3b1846`, 800, 15px, alto 40px (classe nuova `btn-annulla-main`, spento grigiolino). Morello anche **«↶ Annulla le modifiche di questa scheda»**
+  (`#btnAnnulla`, in fondo alla scheda: il salvataggio della scheda è il 💾 in alto). Il pulsante della finestra resta sempre utilizzabile, come prima.
+  **Non toccati**: «Entra» dell'accesso (non salva), «Archivia/Riattiva», «⇩ Domicilio = residenza», «🧮 Calcola», «Usa quello di …/Tieni questo» (cambiano la
+  scheda, poi serve il 💾), Backup/Ripristino/Excel/Importa (non sono salvataggi del riquadro), i `confirm()`. Testi, id e funzioni invariati; nessuna
+  dicitura nuova. **Provato**: `collaudo/fa-rev12.cjs` **18/0** (confronto con la rev 11 in `/anag11/`: là il pulsante stava in fondo, verde; posizione in alto a
+  destra a 1400 e 390px, colori calcolati, Annulla che non scrive niente, trasferimento e 💾 che salvano ancora, nessuno scorrimento laterale, 0 errori);
+  `fa-fase1` 40/0 · `fa-rev3` 14/0 · `fa-rev4` 10/0 · `fa-rev5` 14/0 · `fa-rev7` 37/0 · `fa-rev8` 11/0 · `fa-rev9` 10/0 · `fa-rev10` 20/0 · `fa-rev11` 10/0 ·
+  `fa-rev11b` 5/0 · `cf-indip` 0 differenze; nessuna attesa da aggiornare. ⚠️ Non verificato con Firebase vero né su un telefono vero. Prima: **rev 10 · 14dic26 — approvata da Christian e portata su `main` il 14/12/2026 («Passa su main»), insieme alla rev 9** (prima su `main` la rev 8).
   🔴 **rev 11 (16/12/2026, Christian: «d'ora in poi in tutte le app il pulsante salva sia in rosso vivo e scritta gialla in alto a dx, ben visibile e si schiarisca o
   diventi grigiolino se non utilizzabile», anteprima e «parti»)**: il **💾 Salva** sta sulla riga del titolo, a destra (gli altri pulsanti sotto, nello stesso
   ordine); con modifiche da salvare rosso vivo `#e10600` con scritta gialla `#ffe600` (bordo `#7f0000`, 15px, alto 40px), senza niente da salvare grigiolino
