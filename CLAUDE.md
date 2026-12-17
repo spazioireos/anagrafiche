@@ -10,7 +10,7 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   struttura) + `corpo.js` (logica) + `belfiore.txt` (codici dei comuni per il codice fiscale). **Non modificare
   `index.html` a mano**: si modifica la sorgente e si rifà. `build.sh` controlla la sintassi (`node --check`) e copia la
   pagina nel banco comune (`/anag/`).
-- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 12 · 17dic26 — sul ramo di lavoro, non su main** (su `main` la rev 11). Prima: **rev 11 · 16dic26 — approvata da Christian e portata su `main` il 16/12/2026 («Tutto su main»)** (prima su `main` la rev 10).
+- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 12 · 17dic26 — approvata da Christian e portata su `main` il 17/12/2026 («metti su main cio' che hai fatto»)** (su `main` la rev 11). Prima: **rev 11 · 16dic26 — approvata da Christian e portata su `main` il 16/12/2026 («Tutto su main»)** (prima su `main` la rev 10).
   🟥 **rev 12 (17/12/2026, Christian: «fai subito i Salva spostati in alto a destra del loro riquadro (usa il rosso acceso come colore pulsante) e «Annulla» lascialo
   in fondo con pulsante morello e scritta gialla. Se non utilizzabili siano grigiolini»)**: inventario dei pulsanti che salvano: il 💾 Salva principale (`#btnSalva`)
   era già in alto a destra, rosso vivo (rev 11), non toccato; l'unica finestra che conferma una scrittura è quella dei trasferimenti (`mostraPiano`: da Dipendenti,
