@@ -62,7 +62,7 @@ const FOGLIO1 = [['ELENCO PERSONALE (prova)'], [],
   const A = await apri(br, 'anag', 'r7', { opoc: OPOC }); const pg = A.pg;
   const REVF = (fs.readFileSync(path.join(__dirname, '..', 'corpo.js'), 'utf8').match(/var REV = "(rev \d+)"/) || [])[1];
   T('X01 targhetta ' + REVF + ' (letta dal file, rev 7 o successiva)', +String(REVF).replace('rev ', '') >= 7 && new RegExp(REVF + ' · ').test(await pg.innerText('.rev')));
-  T('X02 pulsante «⬅ Importa da Excel» nella testata', /⬅ Importa da Excel/.test(await pg.innerText('#btnDaXls')));
+  T('X02 pulsante «⬅ Importa da Excel» nella testata', /⬅\uFE0F? Importa da Excel/.test(  /* rev 13: ⬅️ */ await pg.innerText('#btnDaXls')));
   const prima = await dump(pg);
   /* file non Excel e Excel senza colonne riconosciute */
   pg.__dial = []; await carica(pg, '#btnDaXls', 'rotto.xlsx', Buffer.from('non sono un excel'));

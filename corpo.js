@@ -8,8 +8,8 @@
    ⚠️ Nel file NON c'è nessun dato personale: tutto arriva da Firebase dopo l'accesso.
    ⚠️ Mai salvataggio automatico: si scrive solo col 💾.
    ============================================================================================ */
-var REV = "rev 12";
-var REV_DATA = "17dic26";
+var REV = "rev 13";
+var REV_DATA = "19dic26";
 var SCHEMA = 1;
 var COLL = "anagrafiche";
 var ADMIN_MAIL = "spazioireos@gmail.com";
@@ -609,7 +609,7 @@ function daCollaboratori(file){
 function daCollaboratoriQui(){
   var v = null, bel = null;
   try { v = localStorage.getItem("spazioireos_opoc"); bel = localStorage.getItem("spazioireos_opoc_belfiore"); } catch (e){}
-  if (!v){ window.alert("In questo browser non ci sono dati di Collaboratori (l'app si usa su un altro computer o in un altro browser). Usa «⬅ Trasferisci da Collaboratori (backup)» con un backup di quell'app."); return; }
+  if (!v){ window.alert("In questo browser non ci sono dati di Collaboratori (l'app si usa su un altro computer o in un altro browser). Usa «⬅️ Trasferisci da Collaboratori (backup)» con un backup di quell'app."); return; }
   var o; try { o = { operatori: JSON.parse(v) }; } catch (e){ window.alert("⚠️ I dati di Collaboratori in questo browser non si leggono. Usa un backup di quell'app. Non ho toccato niente."); return; }
   try { var b = bel ? JSON.parse(bel) : null; if (b && typeof b === "object") o.belfiore = b; } catch (e){}
   if (!collaboratoriDa(o, "Trasferimento da Collaboratori (dati di questo browser)"))
@@ -858,7 +858,7 @@ function contrHtml(a){
   var C = S.contr;
   return '<div class="ctr-testa"><span>📄 Contratti (sola lettura)</span>' +
     (C.dipStato === "ok" ? '<span class="ctr-letti">Dipendenti letto alle ' + pad2(new Date(C.dipLetto).getHours()) + '.' + pad2(new Date(C.dipLetto).getMinutes()) + '</span>' : '') +
-    '<button class="btn btn-mini" id="btnCtrRil" title="Rilegge i contratti da Dipendenti e da Collaboratori">↻ Rileggi</button></div>' +
+    '<button class="btn btn-mini" id="btnCtrRil" title="Rilegge i contratti da Dipendenti e da Collaboratori">🔄 Rileggi</button></div>' +
     '<div class="ctr-corpo">' + contrDipHtml(a) + contrColHtml(a) + '</div>' +
     '<div class="ctr-nota">Si cambiano solo nelle loro app: qui si vedono e basta.</div>';
 }
@@ -942,12 +942,12 @@ function htmlScheda(a){
     h += '<div class="diff-box"><b>⚠ Da controllare: l\'altra app aveva un dato diverso</b>';
     a.diff.forEach(function(d, i){
       h += '<div class="diff-riga"><span><b>' + esc(etichetta(d.campo)) + '</b>: qui «' + esc(a[d.campo] || "") + '» · in ' + esc(d.fonte) + ' «' + esc(d.valore) + '»</span>' +
-        '<button class="btn btn-mini" data-diffusa="' + i + '">Usa quello di ' + esc(d.fonte) + '</button><button class="btn btn-mini" data-diffign="' + i + '">Tieni questo</button></div>';
+        '<button class="btn btn-mini" data-diffusa="' + i + '">✅ Usa quello di ' + esc(d.fonte) + '</button><button class="btn btn-mini" data-diffign="' + i + '">📌 Tieni questo</button></div>';
     });
     h += '</div>';
   }
   GRUPPI.forEach(function(g){
-    h += '<div class="grp"><div class="grp-tit">' + esc(g[0]) + (g[0] === "Domicilio" ? '<button class="btn btn-mini btn-dom" id="btnDom" title="Copia indirizzo, CAP e comune dalla residenza al domicilio">⇩ Domicilio = residenza</button>' : '') + '</div><div class="grp-campi">';
+    h += '<div class="grp"><div class="grp-tit">' + esc(g[0]) + (g[0] === "Domicilio" ? '<button class="btn btn-mini btn-dom" id="btnDom" title="Copia indirizzo, CAP e comune dalla residenza al domicilio">🏠 Domicilio = residenza</button>' : '') + '</div><div class="grp-campi">';
     g[1].forEach(function(k){
       var t = tipoDi(k), v = a[k] || "";
       if (t === "sesso"){
@@ -970,7 +970,7 @@ function htmlScheda(a){
     h += '</div></div>';
   }
   h += '<div class="grp grp-ctr" id="contratti">' + contrHtml(a) + '</div>';
-  h += '<div class="sch-azioni"><button class="btn" id="btnArch">' + (a.archiviata ? "↩ Riattiva" : "🗄 Archivia") + '</button>' +
+  h += '<div class="sch-azioni"><button class="btn" id="btnArch">' + (a.archiviata ? "↩️ Riattiva" : "🗄️ Archivia") + '</button>' +
        (S.sporche[a.id] ? '<button class="btn btn-annulla-main" id="btnAnnulla">↶ Annulla le modifiche di questa scheda</button>' : '') + '</div>';
   return h;
 }
@@ -981,7 +981,7 @@ function render(){
   if (S.utente.email !== ADMIN_MAIL){
     app.innerHTML = '<div class="accesso"><h1>Anagrafiche</h1><div class="avv avv-rosso">Accesso non consentito: Anagrafiche è solo per l\'amministrazione.</div>' +
       '<p class="mod-txt">Questo browser è entrato con un altro account (' + esc(S.utente.email) + '), per esempio in Fogli ore in un\'altra scheda. Quella scheda resta aperta e funziona.</p>' +
-      '<button class="btn" id="btnAltro">Entra come amministratore</button></div>';
+      '<button class="btn" id="btnAltro">🔑 Entra come amministratore</button></div>';
     document.getElementById("btnAltro").onclick = function(){ S.utente = null; render(); };
     return;
   }
@@ -989,9 +989,9 @@ function render(){
   var h = '<header class="testa"><div class="tit"><span class="logo">🗂</span><div><div class="t1">Anagrafiche</div><div class="t2">Spazio Ireos · archivio unico di dipendenti e collaboratori</div></div><span class="rev">' + esc(REV) + ' · ' + esc(REV_DATA) + '</span>' +
     '<button class="btn btn-salva" id="btnSalva" disabled>💾 Salva</button></div>' +   /* rev 11: in alto a destra, rosso vivo con scritta gialla */
     '<div class="azioni"><button class="btn" id="btnNuova">➕ Nuova persona</button>' +
-    '<button class="btn" id="btnDaDip">⬅ Trasferisci da Dipendenti</button><button class="btn" id="btnDaColQui">⬅ Trasferisci da Collaboratori (questo browser)</button><button class="btn" id="btnDaCol">⬅ Trasferisci da Collaboratori (backup)</button><button class="btn" id="btnDaXls">⬅ Importa da Excel</button>' +
-    '<button class="btn" id="btnExcel">📊 Excel</button><button class="btn" id="btnBackup">📥 Backup</button><button class="btn" id="btnRipr">📂 Ripristina backup</button><button class="btn" id="btnEsci">Esci</button></div></header>';
-  if (S.errore) h += '<div class="avv avv-rosso fascia">' + esc(S.errore) + ' <button class="btn btn-mini" id="btnRileggi">↻ Rileggi</button></div>';
+    '<button class="btn" id="btnDaDip">⬅️ Trasferisci da Dipendenti</button><button class="btn" id="btnDaColQui">⬅️ Trasferisci da Collaboratori (questo browser)</button><button class="btn" id="btnDaCol">⬅️ Trasferisci da Collaboratori (backup)</button><button class="btn" id="btnDaXls">⬅️ Importa da Excel</button>' +
+    '<button class="btn" id="btnExcel">📊 Excel</button><button class="btn" id="btnBackup">📥 Backup</button><button class="btn" id="btnRipr">📂 Ripristina backup</button><button class="btn" id="btnEsci">🚪 Esci</button></div></header>';
+  if (S.errore) h += '<div class="avv avv-rosso fascia">' + esc(S.errore) + ' <button class="btn btn-mini" id="btnRileggi">🔄 Rileggi</button></div>';
   if (!S.caricato && !S.errore) h += '<div class="fascia carica">Leggo l\'archivio…</div>';
   h += '<div class="corpo"><aside class="lista"><input class="cerca" id="cerca" placeholder="🔎 Cerca: cognome, nome, codice fiscale o codice" value="' + esc(S.cerca) + '">' +
     '<div class="filtri">' + [["tutti", "Tutti", c.tutti], ["dip", "Dipendenti", c.dip], ["col", "Collaboratori", c.col], ["piva", "Titolari P.IVA", c.piva], ["entr", "Dipendenti e collaboratori", c.entr], ["nessuna", "Senza categoria", c.nessuna], ["arch", "Archiviate", c.arch]]
@@ -1055,3 +1055,33 @@ if (fbOk){
     if (u && u.email === ADMIN_MAIL) carica();
   });
 } else render();
+
+/* rev 13 (19/12/2026, Christian: colori dei pulsanti uguali in tutte le app — Excel verde RAL 6037, Word blu RAL 5005, Elimina rosso #960018,
+   Annulla morello con scritta gialla, gli altri tortora con scritta morello; restano come sono Salva, Annulla già morello, «Entra», l'elenco
+   delle persone e i filtri; scelta «B»: anche la testata segue le regole nuove). Uguale a Collaboratori rev 39 e Titolari P.IVA rev 11. */
+(function(){
+var st=document.createElement('style');st.textContent=
+'button[data-col=xls]:not(:disabled){background:#008B29!important;color:#fff!important;box-shadow:inset 0 0 0 2px #00611d!important;border-color:#00611d!important;font-weight:700!important}'+
+'button[data-col=doc]:not(:disabled){background:#154889!important;color:#fff!important;box-shadow:inset 0 0 0 2px #0e3460!important;border-color:#0e3460!important;font-weight:700!important}'+
+'button[data-col=del]:not(:disabled){background:#960018!important;color:#fff!important;box-shadow:inset 0 0 0 2px #5e000f!important;border-color:#5e000f!important;font-weight:700!important}'+
+'button[data-col=ann]:not(:disabled){background:#5b2a6b!important;color:#ffe600!important;box-shadow:inset 0 0 0 2px #3b1846!important;border-color:#3b1846!important;font-weight:800!important}'+
+'button[data-col=alt]:not(:disabled){background:#d8cdb0!important;color:#5b2a6b!important;box-shadow:inset 0 0 0 2px #a08f65!important;border-color:#a08f65!important;font-weight:700!important}'+
+'button[data-col=xls]:disabled,button[data-col=doc]:disabled,button[data-col=del]:disabled,button[data-col=alt]:disabled,button[data-col=ann]:disabled{background:#e5e7eb!important;color:#9ca3af!important;border-color:#cbd5e1!important;box-shadow:none!important}';
+document.head.appendChild(st);
+function colTipo(b){
+ var t=(b.innerText||b.textContent||'').replace(/\s+/g,' ').replace(/^\s+|\s+$/g,''),ti=b.title||'',bg=getComputedStyle(b).backgroundColor.replace(/\s/g,'');
+ if(b.hasAttribute('data-col-tieni'))return 'keep';
+ if(/btn-salva|btn-annulla-main|\bvoce\b|\bfiltro\b/.test(b.className))return 'keep';               /* Salva rosso (anche «Entra»), Annulla morello, elenco delle persone */
+ if(bg==='rgb(225,6,0)'||bg==='rgb(91,42,107)')return 'keep';
+ if(/Annulla/.test(t))return 'ann';                                                       /* «Annulla, se presente, sia sempre morello» */
+ if(!t)return 'keep';
+ if(/Excel|xlsx/i.test(t))return 'xls';
+ if(/Word|docx|Genera contratto/i.test(t))return 'doc';
+ if(/Elimina|\ud83d\uddd1|Svuota|^Togli|Cancella|Rimuovi/.test(t))return 'del';
+ return 'alt';
+}
+var att=false;
+function colGiro(){att=false;var bs=document.querySelectorAll('button');for(var i=0;i<bs.length;i++){var b=bs[i],t=b.textContent+'|'+b.title+'|'+b.className;if(b.getAttribute('data-colt')===t&&b.hasAttribute('data-col'))continue;b.setAttribute('data-colt',t);b.setAttribute('data-col',colTipo(b));}}
+function avvia(){colGiro();new MutationObserver(function(){if(!att){att=true;requestAnimationFrame(colGiro)}}).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']});}
+if(document.body)avvia();else document.addEventListener('DOMContentLoaded',avvia);
+})();

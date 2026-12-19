@@ -44,7 +44,8 @@ const stile = pg => pg.$eval('#btnSalva', b => { const c = getComputedStyle(b); 
   T('B05 il 💾 salva davvero', d['anagrafiche/A1'] && d['anagrafiche/A1'].luogoNascita === 'PROVOPOLI', d['anagrafiche/A1'] && d['anagrafiche/A1'].luogoNascita);
   st = await stile(pg); T('B06 dopo il salvataggio torna grigiolino', st.dis && st.bg === 'rgb(229, 231, 235)', JSON.stringify(st));
   const n = await pg.$$eval('.azioni .btn', v => v.map(b => b.textContent.trim()));
-  T('B07 gli altri pulsanti ci sono tutti, nello stesso ordine', JSON.stringify(n) === JSON.stringify(['➕ Nuova persona', '⬅ Trasferisci da Dipendenti', '⬅ Trasferisci da Collaboratori (questo browser)', '⬅ Trasferisci da Collaboratori (backup)', '⬅ Importa da Excel', '📊 Excel', '📥 Backup', '📂 Ripristina backup', 'Esci']), n.join(' | '));
+  /* rev 13: le icone nuove (⬅️, 🚪) si tolgono prima del confronto */ const ni = n.map(t => t.replace(/\uFE0F/g, '').replace(/^🚪 /, ''));
+  T('B07 gli altri pulsanti ci sono tutti, nello stesso ordine', JSON.stringify(ni) === JSON.stringify(['➕ Nuova persona', '⬅ Trasferisci da Dipendenti', '⬅ Trasferisci da Collaboratori (questo browser)', '⬅ Trasferisci da Collaboratori (backup)', '⬅ Importa da Excel', '📊 Excel', '📥 Backup', '📂 Ripristina backup', 'Esci']), n.join(' | '));
   for (const w of [390, 1700]) { await pg.setViewportSize({ width: w, height: 850 }); await pg.waitForTimeout(400);
     const sc = await pg.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: innerWidth, dx: Math.round(innerWidth - document.getElementById('btnSalva').getBoundingClientRect().right) }));
     T('B08 a ' + w + 'px nessuno scorrimento laterale e 💾 a destra', sc.sw <= sc.w && sc.dx < 30, JSON.stringify(sc)); }

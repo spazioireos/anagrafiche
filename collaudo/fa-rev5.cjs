@@ -38,7 +38,7 @@ async function salva(pg){ await pg.click('#btnSalva'); await pg.waitForTimeout(8
   T('D01 targhetta ' + REVF + ' (letta dal file, rev 5 o successiva)', +String(REVF).replace('rev ', '') >= 5 && new RegExp(REVF + ' · ').test(await pg.innerText('.rev')));
   await scegli(pg, 'ROSSI');
   const b = pg.locator('#btnDom');
-  T('D02 pulsante «⇩ Domicilio = residenza» nel titolo del gruppo Domicilio', (await b.count()) === 1 && /⇩ Domicilio = residenza/.test(await b.innerText()) && (await b.evaluate(e => e.closest('.grp-tit').innerText)).startsWith('Domicilio'));
+  T('D02 pulsante «⇩ Domicilio = residenza» nel titolo del gruppo Domicilio', (await b.count()) === 1 && /(⇩|🏠) Domicilio = residenza/.test(  /* rev 13: icona 🏠 */ await b.innerText()) && (await b.evaluate(e => e.closest('.grp-tit').innerText)).startsWith('Domicilio'));
   const bb = await b.boundingBox(); const fs1 = await b.evaluate(e => parseFloat(getComputedStyle(e).fontSize));
   T('D03 pulsante alto almeno 30px, scritta 13px (come gli altri pulsanti piccoli)', bb.height >= 30 && fs1 >= 12.5, bb.height + 'px · ' + fs1 + 'px');
   /* tre giri: copia, 💾, archivio */

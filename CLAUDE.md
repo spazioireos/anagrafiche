@@ -10,8 +10,23 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   struttura) + `corpo.js` (logica) + `belfiore.txt` (codici dei comuni per il codice fiscale). **Non modificare
   `index.html` a mano**: si modifica la sorgente e si rifà. `build.sh` controlla la sintassi (`node --check`) e copia la
   pagina nel banco comune (`/anag/`).
-- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 12 · 17dic26 — approvata da Christian e portata su `main` il 17/12/2026 («metti su main cio' che hai fatto»)** (su `main` la rev 11). Prima: **rev 11 · 16dic26 — approvata da Christian e portata su `main` il 16/12/2026 («Tutto su main»)** (prima su `main` la rev 10).
+- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 13 · 19dic26 — approvata da Christian e portata su `main` il 19/12/2026 («B» dopo l'anteprima)** (prima su `main` la rev 12). Prima: **rev 12 · 17dic26 — approvata da Christian e portata su `main` il 17/12/2026 («metti su main cio' che hai fatto»)** (su `main` la rev 11). Prima: **rev 11 · 16dic26 — approvata da Christian e portata su `main` il 16/12/2026 («Tutto su main»)** (prima su `main` la rev 10).
 - ✅ **Decisione di Christian del 17/12/2026 («va bene, tieni tutte e tre le scelte»)**: anche «↶ Annulla le modifiche di questa scheda» resta morello con scritta gialla (rev 12).
+  🎨 **rev 13 (19/12/2026, Christian: colori dei pulsanti uguali in tutte le app, come Collaboratori rev 39, Titolari P.IVA rev 11, USOINT ver188, Dipendenti ver244 e
+  Fogli ore rev 47; «Per i pulsanti tortora usa delle iconcine carine di fianco al nome, se possibile»; sull'anteprima scelta **«B»**: anche i pulsanti della testata,
+  ambra dalla rev 2, seguono le regole nuove)**: solo colori e icone, funzioni invariate. In fondo a `corpo.js` lo stesso script delle altre app (ES5, `colTipo`,
+  `colGiro`, MutationObserver; attributo `data-col` sui soli `<button>`): **`xls`** «⬅️ Importa da Excel» e «📊 Excel» verde RAL 6037 `#008B29`, scritta bianca;
+  **`ann`** ogni altro «Annulla» morello con scritta gialla (oggi nessuno: sono già `btn-annulla-main`); **`alt`** tutti gli altri tortora `#d8cdb0` con scritta morello
+  `#5b2a6b` grassetto (anche «🏠 Domicilio = residenza», che era verde scuro); **`keep`**: 💾 Salva e «✔ Trasferisci/Importa nell'archivio» (rosso), «Entra» (verde),
+  «Annulla» e «↶ Annulla le modifiche» (morello), l'elenco delle persone (`.voce`) e i filtri dell'elenco (`.filtro`, ambra come prima); `data-col-tieni` lascia un
+  pulsante com'è. Nessun pulsante Word né di cancellazione. **Icone** (scelte da Claude) accanto ai nomi dei tortora: «🚪 Esci», «🔑 Entra come amministratore»,
+  «🔄 Rileggi» (era ↻), «⬅️ Trasferisci da …» (era ⬅), «🏠 Domicilio = residenza» (era ⇩), «🗄️ Archivia», «↩️ Riattiva», «✅ Usa quello di …», «📌 Tieni questo»;
+  anche «⬅️ Importa da Excel» e il richiamo «⬅️ Trasferisci da Collaboratori (backup)» nell'avviso. **Provato**: `collaudo/fa-rev13.cjs` **17/0** (confronto con la
+  rev 12 in `/anag12/`: stessi pulsanti salvo le icone, colori misurati, i «keep» con gli stessi colori della rev 12, 💾 nello stesso posto, Domicilio = residenza copia,
+  Archivia chiede ancora conferma, Excel scarica, Esci esce, account non amministratore, 390px senza scorrimento laterale, 0 errori). Batteria a zero falliti:
+  `fa-fase1` 40 · `rev3` 14 · `rev4` 10 · `rev5` 14 · `rev7` 37 · `rev8` 11 · `rev9` 10 · `rev10` 20 · `rev11` 10 · `rev11b` 5 · `rev12` 18 · `cf-indip` 4.000 casi 0 differenze.
+  ⚠️ Attese aggiornate, non aggirate: `fa-rev5` D02 (🏠), `fa-rev7` X02 (⬅️), `fa-rev11` B07 (le icone nuove si tolgono prima del confronto). ⚠️ Non verificato con
+  Firebase vero né su un telefono vero.
   🟥 **rev 12 (17/12/2026, Christian: «fai subito i Salva spostati in alto a destra del loro riquadro (usa il rosso acceso come colore pulsante) e «Annulla» lascialo
   in fondo con pulsante morello e scritta gialla. Se non utilizzabili siano grigiolini»)**: inventario dei pulsanti che salvano: il 💾 Salva principale (`#btnSalva`)
   era già in alto a destra, rosso vivo (rev 11), non toccato; l'unica finestra che conferma una scrittura è quella dei trasferimenti (`mostraPiano`: da Dipendenti,
