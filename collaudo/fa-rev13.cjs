@@ -28,7 +28,8 @@ const senzaIcone = t => t.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u2B05\u21A9
   T('R00 la rev 12 non ha data-col', e12.every(b => !b.c), e12.length + ' pulsanti');
   const A = await apri(br, 'anag', 'v13'); const pg = A.pg; await pg.click('.voce'); await pg.waitForTimeout(400); const e13 = await elenco(pg);
   const REVF = (fs.readFileSync(path.join(__dirname, '..', 'corpo.js'), 'utf8').match(/var REV = "(rev \d+)"/) || [])[1];
-  T('R01 targhetta ' + REVF + ' · 19dic26', (await pg.innerText('.rev')).indexOf(REVF + ' · 19dic26') >= 0, await pg.innerText('.rev'));
+  const DATAF = (fs.readFileSync(path.join(__dirname, '..', 'corpo.js'), 'utf8').match(/var REV_DATA = "(\w+)"/) || [])[1]; /* 23/12/2026: data letta dal file (attesa aggiornata con la rev 14, non aggirata) */
+  T('R01 targhetta ' + REVF + ' · ' + DATAF, (await pg.innerText('.rev')).indexOf(REVF + ' · ' + DATAF) >= 0, await pg.innerText('.rev'));
   const n12 = e12.map(b => senzaIcone(b.t)), n13 = e13.map(b => senzaIcone(b.t));
   T('R02 stessi pulsanti della rev 12, salvo le icone', JSON.stringify(n12) === JSON.stringify(n13), n13.join(' | '));
   T('R03 ogni pulsante ha data-col', e13.every(b => b.c), e13.filter(b => !b.c).map(b => b.t).join(', '));
