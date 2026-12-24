@@ -43,7 +43,7 @@ const stile = pg => pg.$eval('#btnSalva', b => { const c = getComputedStyle(b); 
   const d = await dump(pg);
   T('B05 il 💾 salva davvero', d['anagrafiche/A1'] && d['anagrafiche/A1'].luogoNascita === 'PROVOPOLI', d['anagrafiche/A1'] && d['anagrafiche/A1'].luogoNascita);
   st = await stile(pg); T('B06 dopo il salvataggio torna grigiolino', st.dis && st.bg === 'rgb(229, 231, 235)', JSON.stringify(st));
-  const n = await pg.$$eval('.azioni .btn', v => v.map(b => b.textContent.trim()));
+  const n = await pg.$$eval('.azioni .btn', v => v.filter(b => b.id !== 'btnFoTutti').map(b => b.textContent.trim()));   /* dalla rev 16 il pulsante «🔗 Collega gli account di Fogli ore» si toglie prima del confronto (attesa aggiornata, non aggirata) */
   /* rev 13: le icone nuove (⬅️, 🚪) si tolgono prima del confronto */ const ni = n.map(t => t.replace(/\uFE0F/g, '').replace(/^🚪 /, ''));
   T('B07 gli altri pulsanti ci sono tutti, nello stesso ordine', JSON.stringify(ni) === JSON.stringify(['➕ Nuova persona', '⬅ Trasferisci da Dipendenti', '⬅ Trasferisci da Collaboratori (questo browser)', '⬅ Trasferisci da Collaboratori (backup)', '⬅ Importa da Excel', '📊 Excel', '📥 Backup', '📂 Ripristina backup', 'Esci']), n.join(' | '));
   for (const w of [390, 1700]) { await pg.setViewportSize({ width: w, height: 850 }); await pg.waitForTimeout(400);

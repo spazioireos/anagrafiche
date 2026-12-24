@@ -19,7 +19,7 @@ async function apri(br, cart, id, vp, mail){
   if (await pg.$('#lgMail')) { await pg.fill('#lgMail', mail || ADMIN); await pg.fill('#lgPwd', PWD); await pg.click('#lgOk'); await pg.waitForSelector(mail ? '#btnAltro' : '#btnSalva', { timeout: 15000 }); }
   await pg.waitForTimeout(600); return { ctx, pg, E };
 }
-const elenco = pg => pg.$$eval('button', bs => bs.map(b => ({ t: b.innerText.replace(/\s+/g, ' ').trim(), c: b.getAttribute('data-col') || '', bg: getComputedStyle(b).backgroundColor, fg: getComputedStyle(b).color, cl: b.className, id: b.id })));
+const elenco = pg => pg.$$eval('button', bs => bs.filter(b => b.id !== 'btnFoTutti' && !b.closest('#fobox')).map(b => ({ t: b.innerText.replace(/\s+/g, ' ').trim(), c: b.getAttribute('data-col') || '', bg: getComputedStyle(b).backgroundColor, fg: getComputedStyle(b).color, cl: b.className, id: b.id })));
 const senzaIcone = t => t.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u2B05\u21A9\u21BB\u21E9\uFE0F]/gu, '').replace(/\s+/g, ' ').trim();
 (async () => {
   const br = await chromium.launch();

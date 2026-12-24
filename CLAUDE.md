@@ -10,7 +10,24 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   struttura) + `corpo.js` (logica) + `belfiore.txt` (codici dei comuni per il codice fiscale). **Non modificare
   `index.html` a mano**: si modifica la sorgente e si rifà. `build.sh` controlla la sintassi (`node --check`) e copia la
   pagina nel banco comune (`/anag/`).
-- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 15 · 24dic26 — portata su `main` il 24/12/2026 («porta»)** (incarichi P.IVA nel riquadro «Contratti»). Prima: **rev 14 · 23dic26 — approvata da Christian e portata su `main` il 23/12/2026 («Nu\*»), dopo la libreria comune** (prima su `main` la rev 13). Prima: **rev 13 · 19dic26 — approvata da Christian e portata su `main` il 19/12/2026 («B» dopo l'anteprima)** (prima su `main` la rev 12).
+- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 16 · 24dic26 — sul ramo di lavoro, da approvare** (collegamento all'account di Fogli ore). Prima: **rev 15 · 24dic26 — portata su `main` il 24/12/2026 («porta»)** (incarichi P.IVA nel riquadro «Contratti»).
+  🔗 **rev 16 (24/12/2026, Fase 1, C2; Christian: «Nu\*» alla proposta)**: ogni persona si collega al **suo account di Fogli ore**, salvato nella scheda come
+  **`legami.fo` = codice (uid) dell'account**. Gli account si leggono in **sola lettura** dalla collection `users` dello stesso progetto (l'amministratore la può
+  leggere; ruoli worker, editor, disattivato; niente viewer e admin), una volta, in memoria (`S.fo`, `foLeggi`; «🔄 Rileggi»; dopo un errore non riprova da solo prima
+  di 60 s). Nella scheda, per chi è Dipendente o Collaboratore (o ha già un collegamento), il riquadro **«🔗 Account di Fogli ore»** (`foHtml`, `#fobox`) con la tendina
+  giallina «Account di questa persona in Fogli ore» («— nessun account —» + «NOME · mail», «(editor)», «(disattivato)», «— già collegato a un'altra persona») e, se manca il
+  collegamento, la **proposta** (`foProposta`): prima l'account già agganciato in Dipendenti (`dp.foUid` della scheda collegata, letto dal riquadro dei contratti), poi
+  l'unico account con lo stesso nome (`chiaveNome`, accenti e apostrofo finale ignorati) e libero; pulsante «✅ Collega». Due account con lo stesso nome: «scegli tu dalla
+  tendina»; nessuno: lo dice. Collegata: «✅ Collegata …», avviso se in Fogli ore il nome è diverso, se l'account non c'è più, se in Dipendenti è agganciata a un altro
+  account. **Bloccante** (in `problemi`, `foDoppi`): lo stesso account su due persone. In testata il pulsante **«🔗 Collega gli account di Fogli ore»** (`foCollegaTutti`):
+  elenca le proposte uniche per le schede attive senza collegamento, quelle da scegliere a mano e quante non hanno un account, chiede conferma. **Niente si collega da
+  solo e niente si scrive senza 💾**; in Fogli ore non si scrive niente. Le app non lo usano ancora: è il passo dopo, da decidere. ⚠️ Diciture nuove, scritte da Claude:
+  il titolo, l'etichetta, le voci della tendina, la proposta, gli avvisi, il pulsante e la sua domanda. **Provato**: `collaudo/fa-rev16.cjs` **30/0** (confronto con la rev 15
+  in `/anag15/`: scheda uguale salvo il riquadro, che non compare per i soli titolari P.IVA; proposta per nome e da Dipendenti; ambiguo; nessuno; collegata; non trovato;
+  doppio bloccante col 💾 che non scrive; collega tutti con annulla e conferma; lettura negata e ripresa; una sola lettura; nessuna scrittura in `users`; 390 e 1280px; 0
+  errori). Batteria a zero falliti: `fa-fase1` 40 · `rev3` 14 · `rev4` 10 · `rev5` 14 · `rev7` 37 · `rev8` 11 · `rev9` 10 · `rev10` 20 · `rev11` 10 · `rev11b` 5 · `rev12` 18 ·
+  `rev13` 17 · `rev14` 13 · `rev15` 17 · `cf-indip` 0 differenze; `ic-03-b11`, `ic-04-b12` 25/0. ⚠️ Attese aggiornate, non aggirate: `fa-rev11` B07, `fa-rev13`, `fa-rev14`
+  (pulsante e riquadro nuovi tolti prima del confronto). ⚠️ Non verificato con Firebase vero. Prima: **rev 14 · 23dic26 — approvata da Christian e portata su `main` il 23/12/2026 («Nu\*»), dopo la libreria comune** (prima su `main` la rev 13). Prima: **rev 13 · 19dic26 — approvata da Christian e portata su `main` il 19/12/2026 («B» dopo l'anteprima)** (prima su `main` la rev 12).
   💼 **rev 15 (24/12/2026, Fase 1, P6a; Christian: «Ok» alla proposta)**: nel riquadro «📄 Contratti (sola lettura)» una terza sezione **«💼 Da Titolari P.IVA»**
   con gli incarichi della persona letti in **sola lettura** dalla collection `incarichiPiva` (la scrive l'app Titolari P.IVA; stesso progetto, regole già pubblicate:
   solo l'amministratore). Funzioni nuove `contrPivaLeggi` (una lettura della collection, tenuta in memoria in `S.contr.piva`; «🔄 Rileggi» la rifà; dopo un errore

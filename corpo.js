@@ -8,7 +8,7 @@
    ⚠️ Nel file NON c'è nessun dato personale: tutto arriva da Firebase dopo l'accesso.
    ⚠️ Mai salvataggio automatico: si scrive solo col 💾.
    ============================================================================================ */
-var REV = "rev 15";
+var REV = "rev 16";
 var REV_DATA = "24dic26";
 /* rev 14 (23/12/2026, Fase 0, F1; Christian: «Nu*» sul piano): con la libreria comune v1 gli errori di pagina e del database finiscono nel registro
    degli errori del browser («spazioireos_errori», ultimi 50, senza dati delle persone). Senza la libreria tutto funziona come prima. */
@@ -44,7 +44,8 @@ function pivaValida(s){
 var S = {
   utente: null, schede: {}, orig: {}, sporche: {}, sel: null, cerca: "", filtro: "tutti",
   caricato: false, errore: "", salvando: false,
-  contr: { dip: null, dipErr: "", dipStato: "", dipLetto: 0, colBk: null, colBkNome: "" }   /* rev 7: contratti, solo in memoria */
+  contr: { dip: null, dipErr: "", dipStato: "", dipLetto: 0, colBk: null, colBkNome: "" },   /* rev 7: contratti, solo in memoria */
+  fo: { utenti: null, stato: "", err: "", errAt: 0, letto: 0 }   /* rev 16: account di Fogli ore, solo in memoria */
 };
 
 /* ===== utilità ===== */
@@ -144,6 +145,8 @@ function problemi(a){
   if (a.dataNascita && !dataValida(a.dataNascita)) p.push("la data di nascita «" + a.dataNascita + "» non esiste o non è nel formato gg/mm/aaaa");
   var dop = doppioniCF(a);
   if (dop.length) p.push("il codice fiscale " + normCF(a.cf) + " è già di " + dop.map(nomeIntero).join(", "));
+  var foDop = foDoppi(a);   /* rev 16 */
+  if (foDop.length) p.push("l'account di Fogli ore scelto è già collegato a " + foDop.map(function(x){ return nomeIntero(x) || x.id; }).join(", "));
   return p;
 }
 function avvisi(a){
@@ -766,7 +769,7 @@ function contrDipLeggi(forza){
   if (C.dipStato === "err" && !forza && Date.now() - (C.dipErrAt || 0) < 60000) return;   /* dopo un errore non riprova da solo prima di 60 s */
   C.dipStato = "leggo"; C.dipErr = "";
   db.collection("report-ore-mensile").doc(S.utente.uid).get().then(function(d){
-    C.dip = d.exists ? ((d.data() || {}).dipendenti || []) : []; C.dipStato = "ok"; C.dipLetto = Date.now(); contrAggiorna();
+    C.dip = d.exists ? ((d.data() || {}).dipendenti || []) : []; C.dipStato = "ok"; C.dipLetto = Date.now(); contrAggiorna(); foAggiorna();
   }).catch(function(e){ C.dipStato = "err"; C.dipErr = erroreTesto(e); C.dipErrAt = Date.now(); contrAggiorna(); });
 }
 /* rev 15 (24/12/2026, Fase 1, P6a; Christian: «Ok» alla proposta): incarichi dei titolari di partita IVA, collection incarichiPiva dello stesso
@@ -914,6 +917,124 @@ function contrAggiorna(){
   if (!box || !a) return; box.innerHTML = contrHtml(a); contrLega();
 }
 
+/* ===== rev 16 (24/12/2026, Fase 1, C2; Christian: «Nu*» alla proposta): collegamento fra la persona e il suo account di Fogli ore.
+   Si salva nella scheda come legami.fo = codice (uid) dell'account. Gli account si leggono in SOLA LETTURA dalla collection users dello stesso
+   progetto Firebase (l'amministratore può leggerla), una volta, e si tengono in memoria. In Fogli ore non si scrive niente.
+   Proposta: prima l'account già agganciato in Dipendenti (dp.foUid della scheda collegata), poi l'unico account con lo stesso nome.
+   Niente si collega da solo: si sceglie dalla tendina o si preme «✅ Collega»; si scrive col 💾. ⚠ Diciture nuove, scritte da Claude. ===== */
+var FO_RUOLI_LEGA = ["worker", "editor", "disabled"];
+function foLeggi(forza){
+  var F = S.fo; if (!S.utente || !db) return;
+  if (F.stato === "leggo" || (F.stato === "ok" && !forza)) return;
+  if (F.stato === "err" && !forza && Date.now() - (F.errAt || 0) < 60000) return;   /* dopo un errore non riprova da solo prima di 60 s */
+  F.stato = "leggo"; F.err = "";
+  db.collection("users").get().then(function(q){
+    var m = {};
+    q.forEach(function(d){
+      var u = d.data() || {}, r = String(u.role == null ? "" : u.role).trim().toLowerCase();
+      if (FO_RUOLI_LEGA.indexOf(r) < 0) return;
+      var cog = String(u.cognome || "").replace(/\s+/g, " ").trim().toUpperCase(), nom = String(u.nome || "").replace(/\s+/g, " ").trim().toUpperCase();
+      var nome = (cog && nom) ? cog + " " + nom : String(u.name || "").replace(/\s+/g, " ").trim().toUpperCase() || cog || nom;
+      m[d.id] = { nome: nome, email: String(u.email || ""), ruolo: r };
+    });
+    F.utenti = m; F.stato = "ok"; F.letto = Date.now(); foAggiorna();
+  }).catch(function(e){ F.stato = "err"; F.err = erroreTesto(e); F.errAt = Date.now(); foAggiorna(); });
+}
+function foDoppi(a){
+  var u = a && a.legami && a.legami.fo; if (!u) return [];
+  return elenco().filter(function(x){ return x.id !== a.id && x.legami && x.legami.fo === u; });
+}
+function foUsato(uid, escludiId){ return elenco().some(function(x){ return x.id !== escludiId && x.legami && x.legami.fo === uid; }); }
+function foEtich(uid){
+  var u = S.fo.utenti && S.fo.utenti[uid]; if (!u) return "";
+  return (u.nome || "(senza nome)") + (u.email ? " · " + u.email : "") + (u.ruolo === "editor" ? " (editor)" : u.ruolo === "disabled" ? " (disattivato)" : "");
+}
+function foDipUid(a){   /* l'account già agganciato in Dipendenti (ver158) alla scheda collegata */
+  var leg = a.legami && a.legami.dip; if (!leg || !S.contr.dip) return "";
+  var dp = S.contr.dip.filter(function(d){ return d && String(d.id) === String(leg); })[0];
+  return dp && dp.foUid ? String(dp.foUid) : "";
+}
+function foProposta(a){
+  var F = S.fo; if (F.stato !== "ok" || !F.utenti) return null;
+  var du = foDipUid(a);
+  if (du && F.utenti[du] && !foUsato(du, a.id)) return { uid: du, da: "dip" };
+  var k = chiaveNome(a.cognome, a.nome); if (!k) return null;
+  var tr = Object.keys(F.utenti).filter(function(uid){ return chiaveNome(F.utenti[uid].nome, "") === k; });
+  var liberi = tr.filter(function(uid){ return !foUsato(uid, a.id); });
+  if (tr.length > 1) return { ambiguo: tr.length };
+  if (liberi.length === 1) return { uid: liberi[0], da: "nome" };
+  if (tr.length === 1) return { usato: tr[0] };
+  return { nessuno: true };
+}
+function foHtml(a){
+  var F = S.fo, leg = (a.legami && a.legami.fo) || "";
+  var h = '<div class="grp-tit">🔗 Account di Fogli ore' + (F.stato === "ok" ? '<span class="fo-letto">letto alle ' + pad2(new Date(F.letto).getHours()) + '.' + pad2(new Date(F.letto).getMinutes()) + '</span>' : '') +
+    '<button class="btn btn-mini fo-ril" id="btnFoRil" title="Rilegge gli account da Fogli ore">🔄 Rileggi</button></div><div class="fo-corpo">';
+  if (F.stato === "leggo" || F.stato === "") return h + '<div class="ctr-nota">Leggo gli account di Fogli ore…</div></div>';
+  if (F.stato === "err") return h + '<div class="avv avv-rosso">Non riesco a leggere gli account di Fogli ore: ' + esc(F.err) + '.</div>' +
+    (leg ? '<div class="ctr-nota">Collegata all\'account con codice ' + esc(leg) + '.</div>' : '') + '</div>';
+  var ids = Object.keys(F.utenti || {}).sort(function(x, y){ return String(F.utenti[x].nome).localeCompare(String(F.utenti[y].nome)); });
+  var opz = '<option value="">— nessun account —</option>';
+  if (leg && !F.utenti[leg]) opz += '<option value="' + esc(leg) + '" selected>(account non trovato in Fogli ore: ' + esc(leg) + ')</option>';
+  ids.forEach(function(uid){ var alt = foUsato(uid, a.id); opz += '<option value="' + esc(uid) + '"' + (uid === leg ? " selected" : "") + '>' + esc(foEtich(uid)) + (alt ? " — già collegato a un'altra persona" : "") + '</option>'; });
+  h += '<div class="grp-campi"><label class="fld fld-fo"><span>Account di questa persona in Fogli ore</span><select id="selFo">' + opz + '</select></label></div>';
+  if (leg){
+    if (!F.utenti[leg]) h += '<div class="avv avv-giallo">L\'account collegato non c\'è più fra gli operatori di Fogli ore (cancellato o con un altro ruolo): scegline un altro o togli il collegamento.</div>';
+    else {
+      h += '<div class="ctr-nota fo-ok">✅ Collegata: le app la riconosceranno da questo account, anche se il nome è scritto in modo diverso.</div>';
+      if (chiaveNome(F.utenti[leg].nome, "") !== chiaveNome(a.cognome, a.nome)) h += '<div class="avv avv-giallo">In Fogli ore il nome è «' + esc(F.utenti[leg].nome) + '»: controlla che sia proprio questa persona.</div>';
+    }
+    var du = foDipUid(a); if (du && du !== leg) h += '<div class="avv avv-giallo">In Dipendenti questa persona è agganciata a un altro account di Fogli ore (' + esc(foEtich(du) || du) + ').</div>';
+    var dop = foDoppi(a); if (dop.length) h += '<div class="avv avv-rosso">Lo stesso account è collegato anche a ' + esc(dop.map(function(x){ return nomeIntero(x) || x.id; }).join(", ")) + ': non si può salvare finché non lo togli da una delle due.</div>';
+  } else {
+    var p = foProposta(a);
+    if (p && p.uid) h += '<div class="fo-prop"><span>Proposta: <b>' + esc(foEtich(p.uid)) + '</b> ' + (p.da === "dip" ? '(già agganciato in Dipendenti)' : '(stesso nome)') + '</span><button class="btn btn-mini" id="btnFoProp" data-uid="' + esc(p.uid) + '">✅ Collega</button></div>';
+    else if (p && p.ambiguo) h += '<div class="avv avv-giallo">In Fogli ore ci sono ' + p.ambiguo + ' account con questo nome: scegli tu quello giusto dalla tendina.</div>';
+    else if (p && p.usato) h += '<div class="ctr-nota">L\'account con questo nome è già collegato a un\'altra persona.</div>';
+    else h += '<div class="ctr-nota">In Fogli ore non c\'è nessun account con questo nome. Se la persona compila i fogli ore con un nome diverso, sceglilo dalla tendina.</div>';
+  }
+  return h + '</div>';
+}
+function foScegli(uid){
+  var a = scheda(S.sel); if (!a) return;
+  a.legami = a.legami || {};
+  if (uid) a.legami.fo = uid; else delete a.legami.fo;
+  segnaSporca(a.id); foAggiorna(); aggiornaAvvisi();
+}
+function foLega(){
+  var r = document.getElementById("btnFoRil"); if (r) r.onclick = function(){ foLeggi(true); foAggiorna(); };
+  var s = document.getElementById("selFo"); if (s) s.onchange = function(){ foScegli(s.value); };
+  var p = document.getElementById("btnFoProp"); if (p) p.onclick = function(){ foScegli(p.getAttribute("data-uid")); };
+}
+function foAggiorna(){
+  var box = document.getElementById("fobox"), a = scheda(S.sel);
+  if (!box || !a) return; box.innerHTML = foHtml(a); foLega();
+}
+function foMostra(a){ return !!(a && (a.dip || a.col || (a.legami && a.legami.fo))); }
+/* «🔗 Collega gli account di Fogli ore»: per tutte le schede non archiviate (dipendenti o collaboratori) senza collegamento, la proposta unica. */
+function foCollegaTutti(){
+  if (S.fo.stato !== "ok"){
+    if (S.fo.stato !== "leggo") foLeggi(true);
+    toast("Leggo gli account di Fogli ore: riprova fra un attimo.", "#b45309");
+    return;
+  }
+  var si = [], amb = [], no = [];
+  elenco().filter(function(a){ return !a.archiviata && (a.dip || a.col) && !(a.legami && a.legami.fo); }).sort(ordina).forEach(function(a){
+    var p = foProposta(a);
+    if (p && p.uid && !si.some(function(x){ return x.uid === p.uid; })) si.push({ a: a, uid: p.uid, da: p.da });
+    else if (p && p.ambiguo) amb.push(nomeIntero(a) + " (" + p.ambiguo + " account con questo nome)");
+    else no.push(nomeIntero(a) || a.id);
+  });
+  if (!si.length){ window.alert("Nessun collegamento da proporre." + (amb.length ? "\n\nDa scegliere a mano (nome di più account):\n• " + amb.join("\n• ") : "")); return; }
+  var t = "Collego questi account di Fogli ore? (" + si.length + ")\n\n• " + si.map(function(x){ return nomeIntero(x.a) + " → " + foEtich(x.uid) + (x.da === "dip" ? " (da Dipendenti)" : ""); }).join("\n• ");
+  if (amb.length) t += "\n\nDa scegliere a mano nella scheda (nome di più account):\n• " + amb.join("\n• ");
+  if (no.length) t += "\n\nSenza un account con lo stesso nome: " + no.length + ".";
+  t += "\n\nNiente si scrive finché non premi 💾 Salva.";
+  if (!window.confirm(t)) return;
+  si.forEach(function(x){ x.a.legami = x.a.legami || {}; x.a.legami.fo = x.uid; S.sporche[x.a.id] = 1; });
+  render(); toast(si.length + (si.length === 1 ? " persona collegata" : " persone collegate") + " al suo account di Fogli ore: ora premi 💾 Salva.", "#b45309");
+}
+
 /* ===== modale ===== */
 function apriModale(h){ var m = document.getElementById("modale"); document.getElementById("modale-corpo").innerHTML = h; m.classList.add("on"); }
 function chiudiModale(){ document.getElementById("modale").classList.remove("on"); }
@@ -1012,6 +1133,7 @@ function htmlScheda(a){
     });
     h += '</div></div>';
   }
+  if (foMostra(a)) h += '<div class="grp grp-fo" id="fobox">' + foHtml(a) + '</div>';   /* rev 16 */
   h += '<div class="grp grp-ctr" id="contratti">' + contrHtml(a) + '</div>';
   h += '<div class="sch-azioni"><button class="btn" id="btnArch">' + (a.archiviata ? "↩️ Riattiva" : "🗄️ Archivia") + '</button>' +
        (S.sporche[a.id] ? '<button class="btn btn-annulla-main" id="btnAnnulla">↶ Annulla le modifiche di questa scheda</button>' : '') + '</div>';
@@ -1032,7 +1154,7 @@ function render(){
   var h = '<header class="testa"><div class="tit"><span class="logo">🗂</span><div><div class="t1">Anagrafiche</div><div class="t2">Spazio Ireos · archivio unico di dipendenti e collaboratori</div></div><span class="rev">' + esc(REV) + ' · ' + esc(REV_DATA) + '</span>' +
     '<button class="btn btn-salva" id="btnSalva" disabled>💾 Salva</button></div>' +   /* rev 11: in alto a destra, rosso vivo con scritta gialla */
     '<div class="azioni"><button class="btn" id="btnNuova">➕ Nuova persona</button>' +
-    '<button class="btn" id="btnDaDip">⬅️ Trasferisci da Dipendenti</button><button class="btn" id="btnDaColQui">⬅️ Trasferisci da Collaboratori (questo browser)</button><button class="btn" id="btnDaCol">⬅️ Trasferisci da Collaboratori (backup)</button><button class="btn" id="btnDaXls">⬅️ Importa da Excel</button>' +
+    '<button class="btn" id="btnDaDip">⬅️ Trasferisci da Dipendenti</button><button class="btn" id="btnDaColQui">⬅️ Trasferisci da Collaboratori (questo browser)</button><button class="btn" id="btnDaCol">⬅️ Trasferisci da Collaboratori (backup)</button><button class="btn" id="btnDaXls">⬅️ Importa da Excel</button><button class="btn" id="btnFoTutti">🔗 Collega gli account di Fogli ore</button>' +
     '<button class="btn" id="btnExcel">📊 Excel</button><button class="btn" id="btnBackup">📥 Backup</button><button class="btn" id="btnRipr">📂 Ripristina backup</button><button class="btn" id="btnEsci">🚪 Esci</button></div></header>';
   if (S.errore) h += '<div class="avv avv-rosso fascia">' + esc(S.errore) + ' <button class="btn btn-mini" id="btnRileggi">🔄 Rileggi</button></div>';
   if (!S.caricato && !S.errore) h += '<div class="fascia carica">Leggo l\'archivio…</div>';
@@ -1043,7 +1165,7 @@ function render(){
     '<main class="scheda" id="scheda">' + htmlScheda(scheda(S.sel)) + '</main></div>';
   h += '<div class="legenda">Le caselle gialle con il bordo ambra si scrivono <b>solo qui</b>: le app Dipendenti, Collaboratori e Titolari P.IVA leggono questi dati (e li mostrano in grigio, senza poterli cambiare). Le modifiche arrivano nell\'archivio solo col 💾 Salva.</div>';
   app.innerHTML = h; legaApp(); aggiornaBarra();
-  if (S.sel && scheda(S.sel)){ contrLega(); contrDipLeggi(false); contrPivaLeggi(false); }
+  if (S.sel && scheda(S.sel)){ contrLega(); foLega(); contrDipLeggi(false); contrPivaLeggi(false); if (foMostra(scheda(S.sel))) foLeggi(false); }
 }
 function htmlAccesso(){
   return '<div class="accesso"><h1>🗂 Anagrafiche</h1><p class="mod-txt">Archivio unico delle anagrafiche di dipendenti e collaboratori. Accesso riservato all\'amministrazione.</p>' +
@@ -1066,6 +1188,7 @@ function legaApp(){
   on("btnSalva", salva); on("btnNuova", nuova); on("btnDaDip", daDipendenti); on("btnExcel", excel); on("btnBackup", backup); on("btnRileggi", carica);
   on("btnDaCol", function(){ scegliFile(daCollaboratori); }); on("btnDaColQui", daCollaboratoriQui); on("btnRipr", function(){ scegliFile(ripristina); });
   on("btnDaXls", function(){ scegliFile(importaExcel, ".xlsx,.xls,.xlsm,.ods,.csv"); });
+  on("btnFoTutti", foCollegaTutti);   /* rev 16 */
   on("btnEsci", function(){ if (Object.keys(S.sporche).length && !window.confirm("⚠️ Ci sono modifiche NON salvate: uscendo si perdono. Esco lo stesso?")) return; S.sporche = {}; auth.signOut(); });
   on("btnCF", calcolaCF); on("btnDom", domComeRes); on("btnArch", archivia); on("btnAnnulla", annullaModifiche);
   var cerca = document.getElementById("cerca");
@@ -1094,6 +1217,7 @@ if (fbOk){
     S.utente = u ? { uid: u.uid, email: u.email } : null;
     S.schede = {}; S.orig = {}; S.sporche = {}; S.sel = null; S.caricato = false;
     S.contr = { dip: null, dipErr: "", dipStato: "", dipLetto: 0, colBk: null, colBkNome: "", piva: null, pivaErr: "", pivaStato: "", pivaLetto: 0 };
+    S.fo = { utenti: null, stato: "", err: "", errAt: 0, letto: 0 };   /* rev 16 */
     render();
     if (u && u.email === ADMIN_MAIL) carica();
   });

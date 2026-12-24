@@ -21,8 +21,8 @@ async function apri(br, cart, id, opz){
   if (await pg.$('#lgMail')) { await pg.fill('#lgMail', ADMIN); await pg.fill('#lgPwd', PWD); await pg.click('#lgOk'); await pg.waitForSelector('#btnSalva', { timeout: 15000 }); }
   await pg.waitForTimeout(600); await pg.click('.voce'); await pg.waitForTimeout(400); return { ctx, pg, E };
 }
-const testo = pg => pg.evaluate(() => document.body.innerText.replace(/rev 1\d · \d\d[a-z]{3}\d\d/g, 'REV').replace(/\s+/g, ' ').replace(/ ?Titolari P\.IVA letto alle \d\d\.\d\d/, '').replace(/ ?💼 Da Titolari P\.IVA (Leggo Titolari P\.IVA…|Nessun incarico in Titolari P\.IVA\.|Segnata «Titolare P\.IVA», ma in Titolari P\.IVA non c'è ancora nessun incarico \(si crea lì\)\.)/, ''));   /* dalla rev 15 la sezione degli incarichi P.IVA si toglie prima del confronto */
-const pulsanti = pg => pg.$$eval('button', bs => bs.map(b => [b.innerText.trim(), b.getAttribute('data-col') || '', getComputedStyle(b).backgroundColor, b.id].join('|')));
+const testo = pg => pg.evaluate(() => { const c = document.body.cloneNode(true); c.querySelectorAll('#btnFoTutti, #fobox').forEach(e => e.remove()); document.body.appendChild(c); c.style.position = 'absolute'; const t = c.innerText; c.remove(); return t; }).then(t => t.replace(/rev 1\d · \d\d[a-z]{3}\d\d/g, 'REV').replace(/\s+/g, ' ').replace(/ ?Titolari P\.IVA letto alle \d\d\.\d\d/, '').replace(/ ?💼 Da Titolari P\.IVA (Leggo Titolari P\.IVA…|Nessun incarico in Titolari P\.IVA\.|Segnata «Titolare P\.IVA», ma in Titolari P\.IVA non c'è ancora nessun incarico \(si crea lì\)\.)/, ''));   /* dalla rev 16 il pulsante e il riquadro di Fogli ore si tolgono prima del confronto */   /* dalla rev 15 la sezione degli incarichi P.IVA si toglie prima del confronto */
+const pulsanti = pg => pg.$$eval('button', bs => bs.filter(b => b.id !== 'btnFoTutti' && !b.closest('#fobox')).map(b => [b.innerText.trim(), b.getAttribute('data-col') || '', getComputedStyle(b).backgroundColor, b.id].join('|')));
 const registro = pg => pg.evaluate(() => JSON.parse(localStorage.getItem('spazioireos_errori') || '[]'));
 async function salvaCognome(pg, v){
   const inp = await pg.$('input[data-campo="cognome"]');
