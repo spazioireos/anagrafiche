@@ -10,7 +10,7 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   struttura) + `corpo.js` (logica) + `belfiore.txt` (codici dei comuni per il codice fiscale). **Non modificare
   `index.html` a mano**: si modifica la sorgente e si rifà. `build.sh` controlla la sintassi (`node --check`) e copia la
   pagina nel banco comune (`/anag/`).
-- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 16 · 24dic26 — sul ramo di lavoro, da approvare** (collegamento all'account di Fogli ore). Prima: **rev 15 · 24dic26 — portata su `main` il 24/12/2026 («porta»)** (incarichi P.IVA nel riquadro «Contratti»).
+- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 16 · 24dic26 — portata su `main` il 24/12/2026 («Main»)** (collegamento all'account di Fogli ore; prima su `main` la rev 15). Prima: **rev 15 · 24dic26 — portata su `main` il 24/12/2026 («porta»)** (incarichi P.IVA nel riquadro «Contratti»).
   🔗 **rev 16 (24/12/2026, Fase 1, C2; Christian: «Nu\*» alla proposta)**: ogni persona si collega al **suo account di Fogli ore**, salvato nella scheda come
   **`legami.fo` = codice (uid) dell'account**. Gli account si leggono in **sola lettura** dalla collection `users` dello stesso progetto (l'amministratore la può
   leggere; ruoli worker, editor, disattivato; niente viewer e admin), una volta, in memoria (`S.fo`, `foLeggi`; «🔄 Rileggi»; dopo un errore non riprova da solo prima
