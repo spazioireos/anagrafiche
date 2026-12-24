@@ -21,7 +21,7 @@ async function apri(br, cart, id, opz){
   if (await pg.$('#lgMail')) { await pg.fill('#lgMail', ADMIN); await pg.fill('#lgPwd', PWD); await pg.click('#lgOk'); await pg.waitForSelector('#btnSalva', { timeout: 15000 }); }
   await pg.waitForTimeout(600); await pg.click('.voce'); await pg.waitForTimeout(400); return { ctx, pg, E };
 }
-const testo = pg => pg.evaluate(() => document.body.innerText.replace(/rev 1[34] · \d\d[a-z]{3}\d\d/g, 'REV').replace(/\s+/g, ' '));
+const testo = pg => pg.evaluate(() => document.body.innerText.replace(/rev 1\d · \d\d[a-z]{3}\d\d/g, 'REV').replace(/\s+/g, ' ').replace(/ ?Titolari P\.IVA letto alle \d\d\.\d\d/, '').replace(/ ?💼 Da Titolari P\.IVA (Leggo Titolari P\.IVA…|Nessun incarico in Titolari P\.IVA\.|Segnata «Titolare P\.IVA», ma in Titolari P\.IVA non c'è ancora nessun incarico \(si crea lì\)\.)/, ''));   /* dalla rev 15 la sezione degli incarichi P.IVA si toglie prima del confronto */
 const pulsanti = pg => pg.$$eval('button', bs => bs.map(b => [b.innerText.trim(), b.getAttribute('data-col') || '', getComputedStyle(b).backgroundColor, b.id].join('|')));
 const registro = pg => pg.evaluate(() => JSON.parse(localStorage.getItem('spazioireos_errori') || '[]'));
 async function salvaCognome(pg, v){
@@ -31,9 +31,9 @@ async function salvaCognome(pg, v){
 }
 (async () => {
   const br = await chromium.launch();
-  const REVF = (fs.readFileSync(path.join(__dirname, '..', 'corpo.js'), 'utf8').match(/var REV = "(rev \d+)"/) || [])[1];
+  const SRC = fs.readFileSync(path.join(__dirname, '..', 'corpo.js'), 'utf8'); const REVF = (SRC.match(/var REV = "(rev \d+)"/) || [])[1], DATAF = (SRC.match(/var REV_DATA = "(\w+)"/) || [])[1];   /* versione e data lette dal file (attese aggiornate, non aggirate) */
   const V = await apri(br, 'anag13', 'v13'); const A = await apri(br, 'anag', 'v14'); const pg = A.pg;
-  T('R01 targhetta ' + REVF + ' · 23dic26', (await pg.innerText('.rev')).indexOf(REVF + ' · 23dic26') >= 0, await pg.innerText('.rev'));
+  T('R01 targhetta ' + REVF + ' · ' + DATAF, (await pg.innerText('.rev')).indexOf(REVF + ' · ' + DATAF) >= 0, await pg.innerText('.rev'));
   T('R02 la rev 13 non ha la libreria, la rev 14 sì (v1)', await V.pg.evaluate(() => typeof window.GSI) === 'undefined' && await pg.evaluate(() => window.GSI && GSI.versione) === 'v1');
   const t13 = await testo(V.pg), t14 = await testo(pg);
   T('R03 stessa pagina della rev 13 (testo uguale, salvo la targhetta)', t13 === t14, t13.length + ' / ' + t14.length);

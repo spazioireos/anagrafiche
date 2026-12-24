@@ -106,6 +106,8 @@ button{ font-family:inherit; }
 .ctr-tab td{ color:var(--ink); padding:2px 0; font-weight:700; }
 .ctr-lista{ margin:2px 0 0 18px; padding:0; font-size:13.5px; }
 .ctr-scroll{ overflow-x:auto; margin-top:4px; }
+.ctr-larga{ grid-column:1 / -1; }   /* rev 15: incarichi di Titolari P.IVA a tutta larghezza */
+.ctr-larga .ctr-atti th{ white-space:normal; vertical-align:bottom; }   /* rev 15: intestazioni a capo, così le 11 colonne stanno in pagina sul computer */
 .ctr-atti{ border-collapse:collapse; width:100%; font-size:13px; }
 .ctr-atti th{ background:#e2e8f0; color:#1e293b; text-align:left; padding:3px 6px; white-space:nowrap; }
 .ctr-atti td{ padding:3px 6px; border-top:1px solid #e2e8f0; vertical-align:top; }
@@ -171,8 +173,8 @@ button{ font-family:inherit; }
    ⚠️ Nel file NON c'è nessun dato personale: tutto arriva da Firebase dopo l'accesso.
    ⚠️ Mai salvataggio automatico: si scrive solo col 💾.
    ============================================================================================ */
-var REV = "rev 14";
-var REV_DATA = "23dic26";
+var REV = "rev 15";
+var REV_DATA = "24dic26";
 /* rev 14 (23/12/2026, Fase 0, F1; Christian: «Nu*» sul piano): con la libreria comune v1 gli errori di pagina e del database finiscono nel registro
    degli errori del browser («spazioireos_errori», ultimi 50, senza dati delle persone). Senza la libreria tutto funziona come prima. */
 if (window.GSI && GSI.errori) { GSI.errori.avvia("Anagrafiche", REV); }
@@ -939,6 +941,43 @@ function contrDipLeggi(forza){
     C.dip = d.exists ? ((d.data() || {}).dipendenti || []) : []; C.dipStato = "ok"; C.dipLetto = Date.now(); contrAggiorna();
   }).catch(function(e){ C.dipStato = "err"; C.dipErr = erroreTesto(e); C.dipErrAt = Date.now(); contrAggiorna(); });
 }
+/* rev 15 (24/12/2026, Fase 1, P6a; Christian: «Ok» alla proposta): incarichi dei titolari di partita IVA, collection incarichiPiva dello stesso
+   progetto Firebase (la scrive l'app Titolari P.IVA), letta in SOLA LETTURA una volta e tenuta in memoria (🔄 Rileggi per rileggerla).
+   Dopo un errore non riprova da solo prima di 60 s. Non si scrive niente in Titolari P.IVA. ⚠ Diciture nuove, scritte da Claude. */
+function contrPivaLeggi(forza){
+  var C = S.contr; if (!S.utente || !db) return;
+  if (C.pivaStato === "leggo" || (C.pivaStato === "ok" && !forza)) return;
+  if (C.pivaStato === "err" && !forza && Date.now() - (C.pivaErrAt || 0) < 60000) return;
+  C.pivaStato = "leggo"; C.pivaErr = "";
+  db.collection("incarichiPiva").get().then(function(q){
+    var l = []; q.forEach(function(d){ var x = d.data() || {}; x.__id = d.id; l.push(x); });
+    C.piva = l; C.pivaStato = "ok"; C.pivaLetto = Date.now(); contrAggiorna();
+  }).catch(function(e){ C.pivaStato = "err"; C.pivaErr = erroreTesto(e); C.pivaErrAt = Date.now(); if (window.GSI && GSI.errori) GSI.errori.registra("database", erroreTesto(e), "incarichi P.IVA"); contrAggiorna(); });
+}
+function ctrNum(v){ if (v === null || v === undefined || v === "" || isNaN(Number(v))) return ""; var n = Math.round(Number(v) * 100) / 100, t = n.toFixed(2).split("."), i = t[0].replace(/\B(?=(\d{3})+(?!\d))/g, "."); return i + "," + t[1]; }
+function contrPivaHtml(a){
+  var C = S.contr, h = '<div class="ctr-sez"><div class="ctr-tit">💼 Da Titolari P.IVA</div>';
+  if (C.pivaStato === "leggo" || C.pivaStato === "") return h + '<div class="ctr-nota">Leggo Titolari P.IVA…</div></div>';
+  if (C.pivaStato === "err") return h + '<div class="ctr-nota ctr-err">Non riesco a leggere Titolari P.IVA: ' + esc(C.pivaErr) + '.</div></div>';
+  var inc = (C.piva || []).filter(function(x){ return x && x.anaId === a.id; });
+  inc.sort(function(x, y){ return ctrT(x.dataAvvio) - ctrT(y.dataAvvio); });
+  if (!inc.length) return h + '<div class="ctr-nota">' + (a.piva ? 'Segnata «Titolare P.IVA», ma in Titolari P.IVA non c\'è ancora nessun incarico (si crea lì).' : 'Nessun incarico in Titolari P.IVA.') + '</div></div>';
+  h = '<div class="ctr-sez ctr-larga"><div class="ctr-tit">💼 Da Titolari P.IVA</div>';   /* con incarichi la sezione prende tutta la larghezza: la tabella ha 11 colonne */
+  h += '<div class="ctr-scroll"><table class="ctr-atti"><thead><tr><th>N.</th><th>Oggetto dell\'incarico</th><th>Qualifica / ruolo</th><th>Luogo di lavoro (ambito · struttura · comune e indirizzo)</th><th>Data contratto</th><th>Data avvio</th><th>Data conclusione</th><th>Compenso: orario o a corpo</th><th>Massimale di ore</th><th>Regime fiscale</th><th>Rivalsa / cassa</th></tr></thead><tbody>';
+  inc.forEach(function(x, i){
+    var luogo = [x.ambito, x.struttura, x.luogo].filter(function(v){ return v && String(v).trim(); }).join(" · ");
+    var comp = x.tipoComp === "corpo" ? (ctrNum(x.importoCorpo) ? "€ " + ctrNum(x.importoCorpo) + " a corpo" : "a corpo") : (ctrNum(x.tariffa) ? "€ " + ctrNum(x.tariffa) + " l'ora" : "orario");
+    var mo = x.tipoComp === "corpo" ? "" : (ctrNum(x.monteOre) ? ctrNum(x.monteOre).replace(/,00$/, "") : "non determinato");
+    var riv = x.rivalsa === "inps" ? "rivalsa INPS 4%" : x.rivalsa === "cassa" ? "contributo integrativo " + (x.cassaNome ? String(x.cassaNome) : "della cassa professionale") + (ctrNum(x.cassaPct) ? " " + ctrNum(x.cassaPct).replace(/,00$/, "") + "%" : "") : "nessuna";
+    h += '<tr><td>' + (i + 1) + '</td><td>' + esc(x.oggetto || "") + '</td><td>' + esc(x.qualifica || "") + '</td><td>' + esc(luogo) + '</td><td>' + esc(x.dataContratto || "") + '</td><td>' + esc(x.dataAvvio || "") + '</td><td>' + esc(x.dataConclusione || "") + '</td><td>' + esc(comp) + '</td><td>' + esc(mo) + '</td><td>' + (x.regime === "ord" ? "ordinario" : "forfettario") + '</td><td>' + esc(riv) + '</td></tr>';
+  });
+  h += '</tbody></table></div>';
+  var oggi = ctrOggi(), inCorso = false, ultimaFine = 0, partiti = 0;
+  inc.forEach(function(x){ var av = ctrT(x.dataAvvio); if (!av || av > oggi) return; partiti++; var fi = ctrT(x.dataConclusione); if (!fi || fi >= oggi) inCorso = true; else if (fi > ultimaFine) ultimaFine = fi; });
+  if (partiti && !inCorso && ultimaFine && a.piva && !a.archiviata) h += ctrAvviso("Gli incarichi in Titolari P.IVA risultano tutti conclusi (l'ultimo il " + ctrTxtT(ultimaFine) + "), ma qui la scheda è segnata «Titolare P.IVA» e non è archiviata. Se non lavora più con partita IVA, togli la spunta o archivia la scheda.");
+  if (inCorso && a.archiviata) h += ctrAvviso("La scheda è archiviata, ma in Titolari P.IVA c'è un incarico ancora in corso.");
+  return h + '</div>';
+}
 function contrColDati(){
   var C = S.contr;
   if (C.colBk) return { ops: C.colBk, fonte: "backup «" + C.colBkNome + "» caricato qui" };
@@ -1033,12 +1072,13 @@ function contrHtml(a){
   var C = S.contr;
   return '<div class="ctr-testa"><span>📄 Contratti (sola lettura)</span>' +
     (C.dipStato === "ok" ? '<span class="ctr-letti">Dipendenti letto alle ' + pad2(new Date(C.dipLetto).getHours()) + '.' + pad2(new Date(C.dipLetto).getMinutes()) + '</span>' : '') +
-    '<button class="btn btn-mini" id="btnCtrRil" title="Rilegge i contratti da Dipendenti e da Collaboratori">🔄 Rileggi</button></div>' +
-    '<div class="ctr-corpo">' + contrDipHtml(a) + contrColHtml(a) + '</div>' +
+    (C.pivaStato === "ok" ? '<span class="ctr-letti">Titolari P.IVA letto alle ' + pad2(new Date(C.pivaLetto).getHours()) + '.' + pad2(new Date(C.pivaLetto).getMinutes()) + '</span>' : '') +
+    '<button class="btn btn-mini" id="btnCtrRil" title="Rilegge i contratti da Dipendenti, Collaboratori e Titolari P.IVA">🔄 Rileggi</button></div>' +
+    '<div class="ctr-corpo">' + contrDipHtml(a) + contrColHtml(a) + contrPivaHtml(a) + '</div>' +
     '<div class="ctr-nota">Si cambiano solo nelle loro app: qui si vedono e basta.</div>';
 }
 function contrLega(){
-  var b = document.getElementById("btnCtrRil"); if (b) b.onclick = function(){ contrDipLeggi(true); contrAggiorna(); };
+  var b = document.getElementById("btnCtrRil"); if (b) b.onclick = function(){ contrDipLeggi(true); contrPivaLeggi(true); contrAggiorna(); };
   var k = document.getElementById("btnCtrBk"); if (k) k.onclick = function(){ scegliFile(contrColCarica); };
 }
 function contrAggiorna(){
@@ -1175,7 +1215,7 @@ function render(){
     '<main class="scheda" id="scheda">' + htmlScheda(scheda(S.sel)) + '</main></div>';
   h += '<div class="legenda">Le caselle gialle con il bordo ambra si scrivono <b>solo qui</b>: le app Dipendenti, Collaboratori e Titolari P.IVA leggono questi dati (e li mostrano in grigio, senza poterli cambiare). Le modifiche arrivano nell\'archivio solo col 💾 Salva.</div>';
   app.innerHTML = h; legaApp(); aggiornaBarra();
-  if (S.sel && scheda(S.sel)){ contrLega(); contrDipLeggi(false); }
+  if (S.sel && scheda(S.sel)){ contrLega(); contrDipLeggi(false); contrPivaLeggi(false); }
 }
 function htmlAccesso(){
   return '<div class="accesso"><h1>🗂 Anagrafiche</h1><p class="mod-txt">Archivio unico delle anagrafiche di dipendenti e collaboratori. Accesso riservato all\'amministrazione.</p>' +
@@ -1225,7 +1265,7 @@ if (fbOk){
   auth.onAuthStateChanged(function(u){
     S.utente = u ? { uid: u.uid, email: u.email } : null;
     S.schede = {}; S.orig = {}; S.sporche = {}; S.sel = null; S.caricato = false;
-    S.contr = { dip: null, dipErr: "", dipStato: "", dipLetto: 0, colBk: null, colBkNome: "" };
+    S.contr = { dip: null, dipErr: "", dipStato: "", dipLetto: 0, colBk: null, colBkNome: "", piva: null, pivaErr: "", pivaStato: "", pivaLetto: 0 };
     render();
     if (u && u.email === ADMIN_MAIL) carica();
   });
