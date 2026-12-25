@@ -10,7 +10,19 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   struttura) + `corpo.js` (logica) + `belfiore.txt` (codici dei comuni per il codice fiscale). **Non modificare
   `index.html` a mano**: si modifica la sorgente e si rifà. `build.sh` controlla la sintassi (`node --check`) e copia la
   pagina nel banco comune (`/anag/`).
-- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 16 · 24dic26 — portata su `main` il 24/12/2026 («Main»)** (collegamento all'account di Fogli ore; prima su `main` la rev 15). Prima: **rev 15 · 24dic26 — portata su `main` il 24/12/2026 («porta»)** (incarichi P.IVA nel riquadro «Contratti»).
+- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 17 · 25dic26 — sul ramo di lavoro, NON su `main`** (registro delle modifiche, Fase 2; su `main` la rev 16). Prima: **rev 16 · 24dic26 — portata su `main` il 24/12/2026 («Main»)** (collegamento all'account di Fogli ore; prima su `main` la rev 15).
+  📜 **rev 17 (25/12/2026, Fase 2, P1; Christian: «Si. Si. Browser. Per intero. Si» alla proposta)**: **registro delle modifiche**. Usa la **libreria comune v2**
+  (`comune/v2/gestionale.js`, `GSI.registro`; prima v1). Dopo ogni 💾 **riuscito**, una riga per scheda cambiata nella collection **`registro`** del progetto
+  (`regScrivi`, `regRiga`, `regDati`, `REG_ETICH`): app, revisione, azione («salvataggio scheda», «nuova scheda» con i soli campi scritti, «archiviazione»,
+  «riattivazione»), oggetto (persona, identificativo, codice), chi (uid e mail dell'accesso), quando (ora del server), i campi cambiati **per intero** col valore di
+  prima e di dopo, con le etichette dell'app (senza versione, ore di modifica e campi interni); l'account di Fogli ore si scrive col suo nome. Il **ripristino da
+  backup** scrive una riga «ripristino da backup» con la data del backup e quante schede. Il registro si scrive **dopo** il salvataggio e non lo blocca: se non si
+  scrive (linea caduta, regole non ancora pubblicate) la riga resta in attesa nel browser (`spazioireos_registro_attesa`), un avviso arancione lo dice e parte al
+  salvataggio dopo con la nota «scritta in ritardo». Salvataggio fallito: nessuna riga. Senza la libreria: salva come prima. Pagina, pulsanti e dati invariati.
+  ⚠️ Servono le regole `regole-25dic26.rules` di Fogli ore pubblicate in console: prima, le righe restano in attesa. ⚠️ Dicitura nuova, scritta da Claude: l'avviso
+  arancione e i nomi delle azioni. **Provato**: `collaudo/fa-rev17.cjs` **24/0** (confronto con la rev 16 in `/anag16/`). Batteria a zero falliti: `fa-fase1` 40 · `rev7` 37 ·
+  `rev8` 11 · `rev9` 10 · `rev10` 20 · `rev11` 10 · `rev11b` 5 · `rev12` 18 · `rev13` 17 · `rev14` 13 · `rev15` 17 · `rev16` 30 · `cf-indip` 0 differenze. ⚠️ Attesa aggiornata,
+  non aggirata: `fa-rev14` R02/R11 (libreria v1 o più nuova). ⚠️ Non verificato con Firebase vero. Prima: **rev 15 · 24dic26 — portata su `main` il 24/12/2026 («porta»)** (incarichi P.IVA nel riquadro «Contratti»).
   🔗 **rev 16 (24/12/2026, Fase 1, C2; Christian: «Nu\*» alla proposta)**: ogni persona si collega al **suo account di Fogli ore**, salvato nella scheda come
   **`legami.fo` = codice (uid) dell'account**. Gli account si leggono in **sola lettura** dalla collection `users` dello stesso progetto (l'amministratore la può
   leggere; ruoli worker, editor, disattivato; niente viewer e admin), una volta, in memoria (`S.fo`, `foLeggi`; «🔄 Rileggi»; dopo un errore non riprova da solo prima

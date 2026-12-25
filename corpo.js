@@ -8,8 +8,8 @@
    ⚠️ Nel file NON c'è nessun dato personale: tutto arriva da Firebase dopo l'accesso.
    ⚠️ Mai salvataggio automatico: si scrive solo col 💾.
    ============================================================================================ */
-var REV = "rev 16";
-var REV_DATA = "24dic26";
+var REV = "rev 17";
+var REV_DATA = "25dic26";
 /* rev 14 (23/12/2026, Fase 0, F1; Christian: «Nu*» sul piano): con la libreria comune v1 gli errori di pagina e del database finiscono nel registro
    degli errori del browser («spazioireos_errori», ultimi 50, senza dati delle persone). Senza la libreria tutto funziona come prima. */
 if (window.GSI && GSI.errori) { GSI.errori.avvia("Anagrafiche", REV); }
@@ -252,9 +252,11 @@ function salva(){
       b.set(db.collection(COLL).doc(id), pulisciPerSalvare(a));
     });
     return attesaMax(b.commit(), 10000).then(function(){
+      var righeReg = regOn() ? ids.map(function(id){ return regRiga(S.orig[id] || null, S.schede[id]); }) : [];   /* rev 17 */
       ids.forEach(function(id){ S.orig[id] = JSON.parse(JSON.stringify(S.schede[id])); });
       S.sporche = {}; S.salvando = false; render();
       toast("✓ Salvate nell'archivio " + ids.length + (ids.length === 1 ? " scheda." : " schede."), "#15803d");
+      regScrivi(righeReg);   /* rev 17: dopo il salvataggio, mai prima */
     });
   }).catch(function(e){
     S.salvando = false;
@@ -264,6 +266,39 @@ function salva(){
     if (e && e.scaduto && window.GSI && GSI.errori) { GSI.errori.registra("salvataggio", "il database non ha risposto entro 10 secondi", ""); }
     window.alert("⚠️ NIENTE SALVATO: " + (e && e.scaduto ? "il database non ha risposto entro 10 secondi (linea caduta?)" : erroreTesto(e)) + ".\n\nLe modifiche sono ancora qui a video: non chiudere la pagina e riprova col 💾.");
   });
+}
+/* rev 17 (25/12/2026, Fase 2, P1; Christian: «Si. Si. Browser. Per intero. Si»): REGISTRO DELLE MODIFICHE.
+   Dopo ogni 💾 riuscito, una riga per scheda cambiata nella collection «registro» (solo aggiunta, ora del server; libreria comune v2):
+   chi, quando, che cosa (persona e codice), i campi cambiati col valore di prima e di dopo, per intero. Il registro si scrive DOPO il
+   salvataggio e non lo blocca mai: se non si scrive, la riga resta in attesa in questo browser e parte al salvataggio dopo.
+   Senza la libreria v2 l'app salva come prima. */
+var COLL_REG = "registro", DEST_REG = "esterni";
+var REG_ETICH = (function(){ var o = { codice: "Codice", dip: "Dipendente", col: "Collaboratore", piva: "Titolare P.IVA", archiviata: "Archiviata",
+  "legami.dip": "Collegamento a Dipendenti", "legami.col": "Collegamento a Collaboratori", "legami.fo": "Account di Fogli ore" };
+  CAMPI.concat(CAMPI_PIVA).forEach(function(c){ o[c[0]] = c[1]; }); return o; })();
+function regOn(){ return !!(window.GSI && GSI.registro && db && S.utente); }
+function regDati(a){   /* la scheda come si salva, con l'account di Fogli ore scritto col suo nome quando si conosce */
+  if (!a) return null;
+  var o = pulisciPerSalvare(a), u = o.legami && o.legami.fo;
+  if (u && foEtich(u)) o.legami.fo = foEtich(u) + " (" + u + ")";
+  return o;
+}
+function regRiga(prima, dopo){
+  var campi = GSI.registro.differenze(prima ? regDati(prima) : null, regDati(dopo), { etichette: REG_ETICH, ignora: ["id", "ver", "creata", "modificata", "diff"] });
+  if (!prima) campi = campi.filter(function(c){ return c.d !== "" && c.d !== "no"; });   /* scheda nuova: solo ciò che è stato scritto */
+  if (!campi.length) return null;
+  var az = !prima ? "nuova scheda" : (!!prima.archiviata !== !!dopo.archiviata ? (dopo.archiviata ? "archiviazione" : "riattivazione") : "salvataggio scheda");
+  return { app: "Anagrafiche", rev: REV, azione: az, oggetto: { tipo: "persona", id: dopo.id, nome: nomeIntero(dopo) || "(senza nome)", codice: dopo.codice || "" }, campi: campi };
+}
+function regScrivi(righe){
+  if (!regOn()) return;
+  var coll = db.collection(COLL_REG), ut = S.utente;
+  GSI.registro.riprova(coll, DEST_REG, ut).then(function(){
+    return Promise.all(righe.filter(Boolean).map(function(r){ return GSI.registro.scrivi(coll, DEST_REG, r, ut); }));
+  }).then(function(es){
+    var n = GSI.registro.inAttesa(DEST_REG);
+    if (n) toast("✓ Salvato. ⚠️ Registro delle modifiche non scritto: " + n + (n === 1 ? " riga resta" : " righe restano") + " in attesa in questo browser, le rimando al prossimo salvataggio.", "#b45309");
+  }).catch(function(){});
 }
 function attesaMax(p, ms){ return new Promise(function(ok, ko){ var t = setTimeout(function(){ ko({ scaduto: true }); }, ms); p.then(function(v){ clearTimeout(t); ok(v); }, function(e){ clearTimeout(t); ko(e); }); }); }
 function segnaSporca(id){ S.sporche[id] = 1; aggiornaBarra(); }
@@ -397,7 +432,9 @@ function ripristina(file){
     if (!window.confirm("Ripristino del backup del " + (o.__creato ? quando(Date.parse(o.__creato)) : "?") + ": " + n + " schede.\n\nLe schede del file RISCRIVONO quelle con lo stesso identificativo; quelle che nel file non ci sono restano dove sono (il ripristino non cancella niente).\n\nContinuo?")) return;
     if (!window.confirm("Ultimo controllo: hai fatto un 📥 Backup di ADESSO? È l'unico modo per tornare indietro.\n\nRipristino?")) return;
     var b = db.batch(); o.anagrafiche.forEach(function(a){ b.set(db.collection(COLL).doc(a.id), pulisciPerSalvare(a)); });
-    attesaMax(b.commit(), 15000).then(function(){ window.alert("✓ Ripristinate " + n + " schede. Rileggo l'archivio."); carica(); })
+    attesaMax(b.commit(), 15000).then(function(){
+      regScrivi([{ app: "Anagrafiche", rev: REV, azione: "ripristino da backup", oggetto: { tipo: "archivio", nome: "backup del " + (o.__creato ? quando(Date.parse(o.__creato)) : "?") }, nCampi: n, nota: n + (n === 1 ? " scheda riscritta" : " schede riscritte") + " dal file" }]);   /* rev 17 */
+      window.alert("✓ Ripristinate " + n + " schede. Rileggo l'archivio."); carica(); })
       .catch(function(e){ window.alert("⚠️ Ripristino NON riuscito: " + (e && e.scaduto ? "il database non ha risposto" : erroreTesto(e)) + ". L'archivio può essere rimasto com'era: rileggilo e controlla."); carica(); });
   };
   r.readAsText(file);

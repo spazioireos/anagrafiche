@@ -14,7 +14,7 @@ async function apri(br, cart, id, opz){
   opz = opz || {};
   const ctx = await br.newContext({ viewport: opz.vp || { width: 1400, height: 950 }, acceptDownloads: true });
   await ctx.addInitScript(x => { window.__FAKEFB_SEED__ = x; }, seme(id));
-  if (opz.senzaLib) await ctx.route('**/gestionale-v1.js', r => r.abort());
+  if (opz.senzaLib) await ctx.route('**/gestionale-v*.js', r => r.abort());
   const pg = await ctx.newPage(); const E = []; pg.on('pageerror', e => E.push(e.message.slice(0, 160)));
   pg.__dial = []; pg.on('dialog', d => { pg.__dial.push(d.message()); d.accept().catch(() => {}); });
   await pg.goto(BASE + cart + '/'); await pg.waitForSelector('#lgMail, #btnSalva', { timeout: 15000 });
@@ -34,7 +34,7 @@ async function salvaCognome(pg, v){
   const SRC = fs.readFileSync(path.join(__dirname, '..', 'corpo.js'), 'utf8'); const REVF = (SRC.match(/var REV = "(rev \d+)"/) || [])[1], DATAF = (SRC.match(/var REV_DATA = "(\w+)"/) || [])[1];   /* versione e data lette dal file (attese aggiornate, non aggirate) */
   const V = await apri(br, 'anag13', 'v13'); const A = await apri(br, 'anag', 'v14'); const pg = A.pg;
   T('R01 targhetta ' + REVF + ' · ' + DATAF, (await pg.innerText('.rev')).indexOf(REVF + ' · ' + DATAF) >= 0, await pg.innerText('.rev'));
-  T('R02 la rev 13 non ha la libreria, la rev 14 sì (v1)', await V.pg.evaluate(() => typeof window.GSI) === 'undefined' && await pg.evaluate(() => window.GSI && GSI.versione) === 'v1');
+  T('R02 la rev 13 non ha la libreria, la rev 14 e successive sì (v1 o più nuova)', await V.pg.evaluate(() => typeof window.GSI) === 'undefined' && /^v[1-9]/.test(await pg.evaluate(() => window.GSI && GSI.versione)));
   const t13 = await testo(V.pg), t14 = await testo(pg);
   T('R03 stessa pagina della rev 13 (testo uguale, salvo la targhetta)', t13 === t14, t13.length + ' / ' + t14.length);
   const p13 = await pulsanti(V.pg), p14 = await pulsanti(pg);
