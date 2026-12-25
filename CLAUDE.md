@@ -10,7 +10,7 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   struttura) + `corpo.js` (logica) + `belfiore.txt` (codici dei comuni per il codice fiscale). **Non modificare
   `index.html` a mano**: si modifica la sorgente e si rifà. `build.sh` controlla la sintassi (`node --check`) e copia la
   pagina nel banco comune (`/anag/`).
-- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 17 · 25dic26 — sul ramo di lavoro, NON su `main`** (registro delle modifiche, Fase 2; su `main` la rev 16). Prima: **rev 16 · 24dic26 — portata su `main` il 24/12/2026 («Main»)** (collegamento all'account di Fogli ore; prima su `main` la rev 15).
+- **Numero di revisione**: costanti `REV` e `REV_DATA` in `corpo.js`. **Attuale: rev 17 · 25dic26 — portata su `main` il 25/12/2026 insieme a Titolari P.IVA rev 14, alla pagina integrata rev 22 e alla libreria comune v2 («Nu\*»)** (registro delle modifiche, Fase 2; prima su `main` la rev 16). Prima: **rev 16 · 24dic26 — portata su `main` il 24/12/2026 («Main»)** (collegamento all'account di Fogli ore; prima su `main` la rev 15).
   📜 **rev 17 (25/12/2026, Fase 2, P1; Christian: «Si. Si. Browser. Per intero. Si» alla proposta)**: **registro delle modifiche**. Usa la **libreria comune v2**
   (`comune/v2/gestionale.js`, `GSI.registro`; prima v1). Dopo ogni 💾 **riuscito**, una riga per scheda cambiata nella collection **`registro`** del progetto
   (`regScrivi`, `regRiga`, `regDati`, `REG_ETICH`): app, revisione, azione («salvataggio scheda», «nuova scheda» con i soli campi scritti, «archiviazione»,
