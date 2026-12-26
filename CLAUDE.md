@@ -19,7 +19,7 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
   backup** scrive una riga «ripristino da backup» con la data del backup e quante schede. Il registro si scrive **dopo** il salvataggio e non lo blocca: se non si
   scrive (linea caduta, regole non ancora pubblicate) la riga resta in attesa nel browser (`spazioireos_registro_attesa`), un avviso arancione lo dice e parte al
   salvataggio dopo con la nota «scritta in ritardo». Salvataggio fallito: nessuna riga. Senza la libreria: salva come prima. Pagina, pulsanti e dati invariati.
-  ⚠️ Servono le regole `regole-25dic26.rules` di Fogli ore pubblicate in console: prima, le righe restano in attesa. ⚠️ Dicitura nuova, scritta da Claude: l'avviso
+  Regole `regole-25dic26.rules` di Fogli ore ✅ pubblicate da Christian in console il 26/12/2026 («pubblicate»; testo non riletto da Claude) (prima le righe restavano in attesa). ⚠️ Dicitura nuova, scritta da Claude: l'avviso
   arancione e i nomi delle azioni. **Provato**: `collaudo/fa-rev17.cjs` **24/0** (confronto con la rev 16 in `/anag16/`). Batteria a zero falliti: `fa-fase1` 40 · `rev7` 37 ·
   `rev8` 11 · `rev9` 10 · `rev10` 20 · `rev11` 10 · `rev11b` 5 · `rev12` 18 · `rev13` 17 · `rev14` 13 · `rev15` 17 · `rev16` 30 · `cf-indip` 0 differenze. ⚠️ Attesa aggiornata,
   non aggirata: `fa-rev14` R02/R11 (libreria v1 o più nuova). ⚠️ Non verificato con Firebase vero. Prima: **rev 15 · 24dic26 — portata su `main` il 24/12/2026 («porta»)** (incarichi P.IVA nel riquadro «Contratti»).
