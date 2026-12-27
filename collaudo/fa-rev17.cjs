@@ -18,7 +18,7 @@ async function apri(br, cart, id, opz){
   opz = opz || {};
   const ctx = await br.newContext({ viewport: opz.vp || { width: 1400, height: 950 } });
   await ctx.addInitScript(x => { window.__FAKEFB_SEED__ = x; }, seme(id));
-  if (opz.senzaLib) await ctx.route('**/lib/gestionale-v2.js', r => r.abort());
+  if (opz.senzaLib) await ctx.route('**/lib/gestionale-v*.js', r => r.abort());   /* dalla rev 18 la libreria è la v3 */
   const pg = await ctx.newPage(); const E = [], D = []; pg.on('pageerror', e => E.push(e.message.slice(0, 160)));
   pg.on('dialog', d => { D.push(d.message()); (pg._no ? d.dismiss() : d.accept()).catch(() => {}); });
   await pg.goto(BASE + cart + '/'); await pg.waitForSelector('#lgMail, #btnSalva', { timeout: 15000 });
@@ -31,12 +31,12 @@ async function salva(pg){ await pg.click('#btnSalva'); await pg.waitForTimeout(1
 const reg = async pg => { const d = await pg.evaluate(p => __fakefb.dump(p), FO); return Object.keys(d).filter(k => k.indexOf('registro/') === 0).map(k => d[k]).sort((a, b) => ((a.quando && a.quando.__ts) || 0) - ((b.quando && b.quando.__ts) || 0)); };
 const doc = async (pg, k) => (await pg.evaluate(p => __fakefb.dump(p), FO))[k];
 const attesa = pg => pg.evaluate(() => { try { return JSON.parse(localStorage.getItem('spazioireos_registro_attesa') || '[]').length; } catch (e) { return -1; } });
-const schTesto = pg => pg.evaluate(() => document.getElementById('scheda').innerText.replace(/rev 1[67] · \d\d[a-z]{3}\d\d/g, '').replace(/[A-Za-z]+ letto alle \d\d\.\d\d/g, '').replace(/\s+/g, ' '));
+const schTesto = pg => pg.evaluate(() => document.getElementById('scheda').innerText.replace(/rev 1[6-9] · \d\d[a-z]{3}\d\d/g, '').replace(/[A-Za-z]+ letto alle \d\d\.\d\d/g, '').replace(/\s+/g, ' '));
 (async () => {
   const br = await chromium.launch();
   const REVF = (fs.readFileSync(path.join(__dirname, '..', 'corpo.js'), 'utf8').match(/var REV = "(rev \d+)"/) || [])[1];
   const V = await apri(br, 'anag16', 'v16'); const A = await apri(br, 'anag', 'v17'); const pg = A.pg;
-  T('G01 targhetta ' + REVF + ' e libreria comune v2', (await pg.innerText('.rev')).indexOf(REVF) >= 0 && await pg.evaluate(() => window.GSI && GSI.versione) === 'v2', await pg.innerText('.rev'));
+  T('G01 targhetta ' + REVF + ' e libreria comune v2 o più nuova', (await pg.innerText('.rev')).indexOf(REVF) >= 0 && /^v[2-9]$/.test(await pg.evaluate(() => window.GSI && GSI.versione)), await pg.innerText('.rev'));   /* dalla rev 18: v3 */
   for (const cg of ['ALFA', 'BETA']){ await sceglie(V.pg, cg); await sceglie(pg, cg); const a = await schTesto(V.pg), b = await schTesto(pg); T('G02 ' + cg + ': scheda uguale alla rev 16', a === b, a.length + ' / ' + b.length); }
   const bot = async p => p.$$eval('button', bs => bs.map(b => b.textContent.trim()).filter(t => t).join('|'));
   T('G03 stessi pulsanti della rev 16', await bot(V.pg) === await bot(pg));

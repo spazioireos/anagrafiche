@@ -169,7 +169,8 @@ button{ font-family:inherit; }
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <!-- rev 14 (23/12/2026, Fase 0, F1): libreria comune del gestionale v1 (raccolta degli errori nel browser). Se non si carica, l'app funziona come prima. -->
-<script src="https://spazioireos.github.io/rendicontazione-usoint/comune/v2/gestionale.js"></script>
+<!-- rev 18 (27/12/2026): libreria comune v3 (riprova delle righe del registro in attesa senza doppioni). -->
+<script src="https://spazioireos.github.io/rendicontazione-usoint/comune/v3/gestionale.js"></script>
 <script>
 /* ============================================================================================
    FOGLIO ANAGRAFICHE — archivio unico delle anagrafiche di dipendenti e collaboratori.
@@ -181,8 +182,8 @@ button{ font-family:inherit; }
    ⚠️ Nel file NON c'è nessun dato personale: tutto arriva da Firebase dopo l'accesso.
    ⚠️ Mai salvataggio automatico: si scrive solo col 💾.
    ============================================================================================ */
-var REV = "rev 17";
-var REV_DATA = "25dic26";
+var REV = "rev 18";
+var REV_DATA = "27dic26";
 /* rev 14 (23/12/2026, Fase 0, F1; Christian: «Nu*» sul piano): con la libreria comune v1 gli errori di pagina e del database finiscono nel registro
    degli errori del browser («spazioireos_errori», ultimi 50, senza dati delle persone). Senza la libreria tutto funziona come prima. */
 if (window.GSI && GSI.errori) { GSI.errori.avvia("Anagrafiche", REV); }

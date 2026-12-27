@@ -8,8 +8,8 @@
    ⚠️ Nel file NON c'è nessun dato personale: tutto arriva da Firebase dopo l'accesso.
    ⚠️ Mai salvataggio automatico: si scrive solo col 💾.
    ============================================================================================ */
-var REV = "rev 17";
-var REV_DATA = "25dic26";
+var REV = "rev 18";
+var REV_DATA = "27dic26";
 /* rev 14 (23/12/2026, Fase 0, F1; Christian: «Nu*» sul piano): con la libreria comune v1 gli errori di pagina e del database finiscono nel registro
    degli errori del browser («spazioireos_errori», ultimi 50, senza dati delle persone). Senza la libreria tutto funziona come prima. */
 if (window.GSI && GSI.errori) { GSI.errori.avvia("Anagrafiche", REV); }
