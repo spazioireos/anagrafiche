@@ -9,5 +9,5 @@
 ## rev 17 (25/12/2026, sul ramo): registro delle modifiche (Fase 2)
 `fa-rev17.cjs` **24/0** (serve la copia della rev 16 in `comune/.banco/anag16` e la libreria v2 in `comune/.banco/lib/gestionale-v2.js`). `fa-rev14.cjs` aggiornato: libreria v1 o più nuova.
 
-## rev 18 (27/12/2026, sul ramo): libreria comune v3
+## rev 18 (27/12/2026, su `main`): libreria comune v3
 `fa-rev18.cjs` **13/0** (serve la copia della rev 17 in `comune/.banco/anag17`, rifatta con `localizza.py` dall'`index.html` della rev 17, e la libreria v3 in `comune/.banco/lib/gestionale-v3.js`).
