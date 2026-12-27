@@ -207,3 +207,6 @@ le app *Dipendenti* e *Collaboratori* le **leggono** da qui (Fasi 2 e 3), con le
    mie precedenti»): A4, una pagina in larghezza, intestazioni ripetute, formati coerenti (date gg/mm/aa, importi in € con due decimali), controllo del PDF; ExcelJS col modulo
    `xa4Report`. L'Excel di quest'app è da adeguare.
 4. Rispondere in italiano, senza narrare i passaggi.
+6. **Verifica d'impatto e tracciabilità dei flussi**: vale il §10.10 delle altre app (Christian, 27/12/2026: «Sì, anche nei CLAUDE.md»): prima di ogni
+   modifica scheda d'impatto su tutti i repository (chi usa l'elemento, dipendenze indirette, processi, verifiche da ripetere, compatibilità);
+   impatto trasversale solo con nulla osta; ogni flusso fra app ricostruibile dall'origine alla destinazione.
